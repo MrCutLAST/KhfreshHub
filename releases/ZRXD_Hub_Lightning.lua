@@ -2315,12 +2315,12 @@ local C = {
     card = Color3.fromRGB(29,29,34),
     panel = Color3.fromRGB(22,22,26),
     text = Color3.fromRGB(246,246,248),
-    muted = Color3.fromRGB(158,158,166),
+    muted = Color3.fromRGB(205,205,213),
     red = Color3.fromRGB(220,45,58),
     red2 = Color3.fromRGB(255,82,92),
     redSoft = Color3.fromRGB(58,25,30),
     line = Color3.fromRGB(55,55,62),
-    off = Color3.fromRGB(62,62,69)
+    off = Color3.fromRGB(76,76,84)
 }
 
 local function make(className, properties, parent)
@@ -2411,11 +2411,11 @@ local top = make("Frame", {
 }, root)
 grad(top, Color3.fromRGB(26,26,30), Color3.fromRGB(112,24,34), 0)
 
-local brand = label(top, "ZRXD HUB", 18, C.white, true)
+local brand = label(top, "🍌🐱😈  Anti-Banana Hub", 16, C.white, true)
 brand.Position = UDim2.fromOffset(18, 5)
 brand.Size = UDim2.new(0, 250, 0, 24)
 
-local sub = label(top, "LIGHTNING EDITION  /  BLOX FRUITS", 8, Color3.fromRGB(222,200,203), true)
+local sub = label(top, "RED DEVIL CAT  /  BLOX FRUITS", 8, Color3.fromRGB(255,210,214), true)
 sub.Position = UDim2.fromOffset(19, 29)
 sub.Size = UDim2.new(0, 300, 0, 13)
 
@@ -2449,7 +2449,7 @@ round(closeButton, 8)
 
 local floatingButton = make("TextButton", {
     Name = "ZRXD_Floating_Toggle",
-    Text = "ZRXD",
+    Text = "🐱🍌😈",
     Font = Enum.Font.GothamBold,
     TextSize = 11,
     TextColor3 = C.white,
@@ -2558,7 +2558,7 @@ local function activateTab(tab)
         item.Marker.Visible = selected
     end
     tab.PageTitle.Text = tab.Name
-    tab.PageSubtitle.Text = "ZRXD / LIGHTNING"
+    tab.PageSubtitle.Text = "ANTI-BANANA / RED"
     tab.Page.Position = UDim2.fromOffset(10, 10)
     tab.Page.Visible = true
     animate(tab.Page, {Position = UDim2.fromOffset(0, 10)}, 0.18)
@@ -2782,16 +2782,16 @@ function window:AddTab(name)
             local selectButton = make("TextButton", {
                 Text = "",
                 AutoButtonColor = false,
-                BackgroundColor3 = C.redSoft,
+                BackgroundColor3 = Color3.fromRGB(74,24,32),
                 BorderSizePixel = 0,
                 Position = UDim2.new(0.43, 0, 0, 4),
                 Size = UDim2.new(0.57, -2, 0, 29)
             }, rootDrop)
             round(selectButton, 8)
-            local selectedText = label(selectButton, "", 10, C.red, true)
+            local selectedText = label(selectButton, "", 10, C.white, true)
             selectedText.Position = UDim2.fromOffset(9,0)
             selectedText.Size = UDim2.new(1,-28,1,0)
-            local arrow = label(selectButton, "⌄", 14, C.red, true, Enum.TextXAlignment.Center)
+            local arrow = label(selectButton, "⌄", 14, C.white, true, Enum.TextXAlignment.Center)
             arrow.Position = UDim2.new(1,-24,0,0)
             arrow.Size = UDim2.fromOffset(20,29)
 
@@ -2846,7 +2846,7 @@ function window:AddTab(name)
                     Font = Enum.Font.Gotham,
                     TextColor3 = C.text,
                     TextXAlignment = Enum.TextXAlignment.Left,
-                    BackgroundColor3 = C.white,
+                    BackgroundColor3 = C.card,
                     BorderSizePixel = 0,
                     AutoButtonColor = false,
                     Size = UDim2.new(1,0,0,25),
@@ -2869,7 +2869,7 @@ function window:AddTab(name)
                     optionButton.BackgroundColor3 = C.redSoft
                 end)
                 optionButton.MouseLeave:Connect(function()
-                    optionButton.BackgroundColor3 = C.white
+                    optionButton.BackgroundColor3 = C.card
                 end)
             end
 
@@ -3046,8 +3046,8 @@ end)
 
 function lib:CreateWindow(options)
     options = options or {}
-    brand.Text = tostring(options.Title or "ZRXD HUB")
-    sub.Text = "LIGHTNING EDITION  /  " .. string.upper(tostring(options.Subtitle or "BLOX FRUITS"))
+    brand.Text = tostring(options.Title or "🍌🐱😈  Anti-Banana Hub")
+    sub.Text = "RED DEVIL CAT  /  " .. string.upper(tostring(options.Subtitle or "BLOX FRUITS"))
     return window
 end
 
@@ -3064,12 +3064,12 @@ function lib:Notify(options)
         AnchorPoint = Vector2.new(1,0),
         Position = UDim2.new(1,-18,0,18),
         Size = UDim2.fromOffset(280,66),
-        BackgroundColor3 = C.white,
+        BackgroundColor3 = C.card,
         BorderSizePixel = 0,
         ZIndex = 200
     }, screen)
     round(toast, 12)
-    grad(toast, C.white, C.redSoft, 0)
+    grad(toast, C.card, C.redSoft, 0)
     local accent = make("Frame", {Size=UDim2.new(0,4,1,-16),Position=UDim2.fromOffset(0,8),BackgroundColor3=C.red,BorderSizePixel=0,ZIndex=201}, toast)
     round(accent, 3)
     local title = label(toast, options.Title or "ZRXD HUB", 12, C.text, true)
@@ -3092,8 +3092,8 @@ end
 end -- isolated ZRXD UI implementation scope
 
 local v237 = lib:CreateWindow({
-    Title = "ZRXD HUB",
-    Subtitle = "Lightning Edition",
+    Title = "🍌🐱😈  Anti-Banana Hub",
+    Subtitle = "Red Devil Cat",
 })
 local t15 = {
     Info = v237:AddTab("Info And Status"),
@@ -3564,6 +3564,35 @@ do
 	local u286 = false
 	local u287 = false
 
+    local function findLevelMob(targetName)
+        local folder = workspace:FindFirstChild("Enemies")
+        local character = plr.Character
+        local playerRoot = character and character:FindFirstChild("HumanoidRootPart")
+        if not folder or not playerRoot then return nil end
+
+        local wanted = string.lower(tostring(targetName or ""))
+        if wanted == "" then return nil end
+
+        local exactMob, exactDistance = nil, math.huge
+        local partialMob, partialDistance = nil, math.huge
+        for _, mob in ipairs(folder:GetChildren()) do
+            if mob:IsA("Model") then
+                local humanoid = mob:FindFirstChildOfClass("Humanoid")
+                local mobRoot = mob:FindFirstChild("HumanoidRootPart")
+                if humanoid and humanoid.Health > 0 and mobRoot then
+                    local name = string.lower(mob.Name)
+                    local distance = (mobRoot.Position - playerRoot.Position).Magnitude
+                    if name == wanted and distance < exactDistance then
+                        exactMob, exactDistance = mob, distance
+                    elseif string.find(name, wanted, 1, true) and distance < partialDistance then
+                        partialMob, partialDistance = mob, distance
+                    end
+                end
+            end
+        end
+        return exactMob or partialMob
+    end
+
 	_G.CheckQuestVisible = function(p64)
 		local LocalPlayer = p64 or game.Players.LocalPlayer
 		local Quest = LocalPlayer.PlayerGui:FindFirstChild("Main") and LocalPlayer.PlayerGui.Main:FindFirstChild("Quest")
@@ -3655,22 +3684,29 @@ do
         return object ~= nil and object.Visible == true
     end
     local function v305()
-        -- Prefer the quest title shown by Main.Quest; TrackedQuestFrame may be present but stale/hidden.
-        local questTitle = v296("Quest", "Container", "QuestTitle", "Title")
-        if questTitle and tostring(questTitle.Text or "") ~= "" then
-            return tostring(questTitle.Text)
+        local playerGui = game.Players.LocalPlayer:FindFirstChildOfClass("PlayerGui")
+        if not playerGui then return "" end
+
+        local main = playerGui:FindFirstChild("Main")
+        local mainQuest = main and main:FindFirstChild("Quest")
+        if mainQuest and mainQuest.Visible then
+            local container = mainQuest:FindFirstChild("Container")
+            local questTitle = container and container:FindFirstChild("QuestTitle")
+            local title = questTitle and questTitle:FindFirstChild("Title")
+            if title and tostring(title.Text or "") ~= "" then
+                return tostring(title.Text)
+            end
         end
 
-        local playerGui = game.Players.LocalPlayer:FindFirstChildOfClass("PlayerGui")
-        local tracked = playerGui and playerGui:FindFirstChild("TrackedQuestFrame")
+        local tracked = playerGui:FindFirstChild("TrackedQuestFrame")
         local trackedFrame = tracked and tracked:FindFirstChild("Frame")
         if tracked and tracked.Enabled and trackedFrame and trackedFrame.Visible then
             local header = trackedFrame:FindFirstChild("header")
             local titleNode = header and header:FindFirstChild("textLabel")
             if titleNode then
                 if titleNode:IsA("TextLabel") then
-                    local text = tostring(titleNode.Text or "")
-                    if text ~= "" then return text end
+                    local value = tostring(titleNode.Text or "")
+                    if value ~= "" then return value end
                 else
                     local nested = titleNode:FindFirstChildWhichIsA("TextLabel", true)
                     if nested and tostring(nested.Text or "") ~= "" then
@@ -3681,6 +3717,7 @@ do
         end
         return ""
     end
+
     local function v311(p65)
 		if not p65 then
 			return false
@@ -3693,8 +3730,9 @@ do
 		local v312 = v305()
 
 		if v312 == "" then
-			return false
-		end
+            -- Quest visibility can replicate before its title text.
+            return true
+        end
 
 		return string.find(string.lower(v312), string.lower(p65), 1, true) ~= nil
 	end
@@ -3719,7 +3757,7 @@ do
 			return false
 		end
 
-		local v318 = os.clock() + 3
+		local v318 = os.clock() + 6
 
 		repeat
 			if v311(p68) then
@@ -3845,44 +3883,21 @@ do
 
 							local v332 = v329[1]
 							local v333 = false
-							local v334, v335, v336 = pairs(workspace.Enemies:GetChildren())
-							local v337 = geniter(v334, v335, v336)
-							local exitTo
-							local v339
+							local v339 = findLevelMob(v332)
 
-							while true do
-								local v340 = table.pack(v337())
-
-								if not v340[1] then
-									break
-								end
-
-								v339 = v340[3]
-
-								if string.find(string.lower(v339.Name), string.lower(tostring(v332)), 1, true)
-                                and t9.Alive(v339)
-                                and v339:FindFirstChild("HumanoidRootPart") then
-									exitTo = 1
-
-									break
-								end
-							end
-
-							if exitTo == 1 then
+							if v339 then
 								v333 = true
-
-								while true do
+								while _G.Level and v301("Quest") do
 									task.wait(Sec)
-									_tp(v339.HumanoidRootPart.CFrame * CFrame.new(0, 20, 0))
-									t9.Kill(v339, _G.Level)
-
-									if v301("Quest") then
-										if not _G.Level or not v339.Parent or v339.Humanoid.Health <= 0 then
-											break
-										end
-									else
+									local humanoid = v339:FindFirstChildOfClass("Humanoid")
+									local mobRoot = v339:FindFirstChild("HumanoidRootPart")
+									if not v339.Parent or not humanoid or humanoid.Health <= 0 or not mobRoot then
 										break
 									end
+									pcall(function() t9.Kill(v339, _G.Level) end)
+									local character = plr.Character
+									local tool = character and character:FindFirstChildOfClass("Tool")
+									if tool then pcall(function() tool:Activate() end) end
 								end
 							end
 
@@ -32227,7 +32242,7 @@ local characters = v1570(Workspace, "Characters")
 local modules = v1570(ReplicatedStorage4, "Modules")
 local net = v1570(modules, "Net")
 local t54 = {
-	Rate = 2e-09,
+	Rate = 0.12,
 	Enabled = true,
 	IsAlive = function(p363)
 		local Humanoid = p363:FindFirstChild("Humanoid")
@@ -32430,10 +32445,13 @@ do
 	local function v1627()
 		task.spawn(function()
 			while task.wait(t54.Rate) do
-				t54.ExecuteFastAttack()
+				pcall(t54.ExecuteFastAttack)
 			end
 		end)
+		local lastHeartbeatAttack = 0
 		RunService.Heartbeat:Connect(function()
+			if os.clock() - lastHeartbeatAttack < 0.12 then return end
+			lastHeartbeatAttack = os.clock()
 			pcall(t55.Execute)
 		end)
 	end
@@ -32442,7 +32460,7 @@ do
 end
 
 lib:Notify({
-	Title = "ZRXD HUB",
-    Description = "Lightning Edition loaded",
-	Duration = 5
+    Title = "Anti-Banana Hub",
+    Description = "Let me skid banana haha",
+    Duration = 5
 })
