@@ -2281,7 +2281,7 @@ do
 	end
 end
 
-local lib = loadstring(game:HttpGet("https://raw.githubusercontent.com/bloxfruitsnokey/Banana/refs/heads/main/Banana/ui.luau"))()
+local lib = loadstring(game:HttpGet("https://raw.githubusercontent.com/MrCutLAST/KhfreshHub/antihub-dev-2026-12-08/AntiHubUI.luau"))()
 
 -- ===== ANTI HUB VISUAL THEME =====
 local AntiHubTheme = {
@@ -2357,7 +2357,7 @@ do
 	local mainContainer = main and main:FindFirstChild("MainContainer")
 
 	if main then
-		main.Size = UDim2.new(0, 580, 0, 359)
+		main.Size = UDim2.new(0, 629, 0, 359)
 		main.Active = true
 	end
 
@@ -3012,213 +3012,248 @@ do
 	end)
 
 	task.spawn(function()
-		while task.wait(Sec) do
-			if _G.Level then
-				local exitTo
+		local lastStartQuestAt = 0
+		local lastAbandonAt = 0
+		local lastSubmarineTravelAt = 0
+		local lastFarmErrorAt = 0
 
-				repeat
-					pcall(function()
-						local Character = plr.Character or plr.CharacterAdded:Wait()
-						local HumanoidRootPart = Character:WaitForChild("HumanoidRootPart")
+		local function readQuestState()
+			local playerGui = plr:FindFirstChild("PlayerGui")
+			local main = playerGui and playerGui:FindFirstChild("Main")
+			local mainQuest = main and main:FindFirstChild("Quest")
 
-						if not HumanoidRootPart then
-							return
-						end
-
-						local Value = plr.Data.Level.Value
-						local v323 = v293()
-
-						v301("Quest")
-						v305()
-
-						if World3 and Value >= 2600 and not (v323 or u287 or u286) then
-							u287 = true
-
-							local cFrame = CFrame.new(-16269.7041, 25.2288494, 1373.65955)
-							local n2 = 0
-
-							while true do
-								task.wait(Sec)
-								_tp(cFrame)
-								n2 += 1
-
-								if _G.Level then
-									if (HumanoidRootPart.Position - cFrame.Position).Magnitude <= 8 or n2 > 20 then
-										break
-									end
-								else
-									break
-								end
-							end
-
-							if not _G.Level then
-								u287 = false
-
-								return
-							end
-
-							task.wait(1)
-							pcall(function()
-								game:GetService("ReplicatedStorage").Modules.Net:FindFirstChild("RF/SubmarineWorkerSpeak"):InvokeServer(unpack({ "TravelToSubmergedIsland" }))
-							end)
-
-							local now = tick()
-
-							while true do
-								task.wait(0.5)
-
-								local v327 = v293()
-								local v328 = (HumanoidRootPart.Position - cFrame.Position).Magnitude > 50
-
-								if v327 then
-									break
-								elseif v328 or not _G.Level or tick() - now > 15 then
-									break
-								end
-							end
-
-							task.wait(2)
-							u286 = true
-							u287 = false
-						elseif v323 or Value < 2600 or not World3 then
-							u286 = true
-							u287 = false
-
-							local v329 = QuestNeta()
-
-							if not v329 or not v329[1] then
-								task.wait(1)
-
-								return
-							end
-
-							local Quest = v301("Quest")
-
-							if Quest then
-								Quest = v311(v329[5] or v329[1])
-							end
-
-							if v301("Quest") and not Quest then
-								replicated.Remotes.CommF_:InvokeServer("AbandonQuest")
-								task.wait(0.2)
-
-								return
-							end
-
-							if not Quest then
-								local v331 = v329[6]
-
-								if v331 then
-									_tp(v331)
-									task.wait(2)
-
-									if (HumanoidRootPart.Position - v331.Position).Magnitude <= 10 then
-										v313(v329[3], v329[2], v329[5] or v329[1])
-									end
-								else
-									v313(v329[3], v329[2], v329[5] or v329[1])
-								end
-
-								return
-							end
-
-							local v332 = v329[1]
-							local v333 = false
-							local v334, v335, v336 = pairs(workspace.Enemies:GetChildren())
-							local v337 = geniter(v334, v335, v336)
-							local exitTo
-							local v339
-
-							while true do
-								local v340 = table.pack(v337())
-
-								if not v340[1] then
-									break
-								end
-
-								v339 = v340[3]
-
-								if string.find(string.lower(v339.Name), string.lower(v332), 1, true) and t9.Alive(v339) and v339:FindFirstChild("HumanoidRootPart") then
-									exitTo = 1
-
-									break
-								end
-							end
-
-							if exitTo == 1 then
-								v333 = true
-
-								while true do
-									task.wait(Sec)
-									-- t9.Kill already positions the player above the enemy.
-									t9.Kill(v339, _G.Level)
-
-									local currentQuestTitle = v305()
-									if not _G.Level or not v339.Parent or not v339:FindFirstChild("Humanoid") or v339.Humanoid.Health <= 0 then
-										break
-									end
-									if currentQuestTitle ~= "" and not string.find(string.lower(currentQuestTitle), string.lower(v332), 1, true) then
-										break
-									end
-								end
-							end
-
-							if not v333 then
-								local v341, v342, v343 = pairs(replicated:GetChildren())
-								local v344 = geniter(v341, v342, v343)
-
-								while true do
-									local v345 = table.pack(v344())
-
-									if not v345[1] then
-										break
-									end
-
-									local v346 = v345[3]
-
-									if string.find(v346.Name, v332) then
-										if t9.Alive(v346) then
-											v333 = true
-											_tp(v346.HumanoidRootPart.CFrame * CFrame.new(0, 20, 0))
-
-											break
-										end
-									end
-								end
-							end
-
-							if not v333 then
-								local v347, v348, v349 = pairs(workspace._WorldOrigin.EnemySpawns:GetChildren())
-
-								for _, v1 in v347, v348, v349 do
-									if string.find(v1.Name, v332) then
-										_tp(v1.CFrame * CFrame.new(0, 20, 0))
-
-										break
-									end
-								end
-							end
-						end
-					end)
-					exitTo = nil
-
-					while task.wait(Sec) do
-						if _G.Level then
-							exitTo = 1
-
-							break
-						end
-
-						u287 = false
-						u286 = false
-					end
-				until exitTo ~= 1
-
-				return
+			local function readMainTitle()
+				local container = mainQuest and mainQuest:FindFirstChild("Container")
+				local questTitle = container and container:FindFirstChild("QuestTitle")
+				local title = questTitle and questTitle:FindFirstChild("Title")
+				return title and tostring(title.Text or "") or ""
 			end
 
-			u287 = false
-			u286 = false
+			if mainQuest and mainQuest.Visible then
+				return true, readMainTitle()
+			end
+
+			local tracked = playerGui and playerGui:FindFirstChild("TrackedQuestFrame")
+			if tracked and tracked.Enabled then
+				local frame = tracked:FindFirstChild("Frame")
+				local header = frame and frame:FindFirstChild("header")
+				local label = header and header:FindFirstChild("textLabel")
+				local title = label and tostring(label.Text or "") or ""
+
+				if title == "" and label then
+					local nested = label:FindFirstChild("textLabel")
+					title = nested and tostring(nested.Text or "") or ""
+				end
+
+				if title ~= "" or (frame and frame.Visible) then
+					return true, title
+				end
+			end
+
+			return false, ""
+		end
+
+		local function findTargetEnemy(targetName, rootPart)
+			local wanted = string.lower(tostring(targetName or ""))
+			local best, bestDistance = nil, math.huge
+
+			if wanted == "" then
+				return nil
+			end
+
+			for _, enemy in ipairs(workspace.Enemies:GetChildren()) do
+				local enemyHumanoid = enemy:FindFirstChildOfClass("Humanoid")
+				local enemyRoot = enemy:FindFirstChild("HumanoidRootPart")
+
+				if enemyHumanoid and enemyRoot and enemyHumanoid.Health > 0
+					and string.find(string.lower(enemy.Name), wanted, 1, true) then
+					local distance = (enemyRoot.Position - rootPart.Position).Magnitude
+					if distance < bestDistance then
+						best = enemy
+						bestDistance = distance
+					end
+				end
+			end
+
+			return best
+		end
+
+		local function findTargetSpawn(targetName)
+			local wanted = string.lower(tostring(targetName or ""))
+			local origin = workspace:FindFirstChild("_WorldOrigin")
+			local spawnFolder = origin and origin:FindFirstChild("EnemySpawns")
+
+			if not spawnFolder or wanted == "" then
+				return nil
+			end
+
+			local bestCFrame, bestDistance = nil, math.huge
+			local rootPart = plr.Character and plr.Character:FindFirstChild("HumanoidRootPart")
+
+			for _, spawnPoint in ipairs(spawnFolder:GetChildren()) do
+				if string.find(string.lower(spawnPoint.Name), wanted, 1, true) then
+					local spawnCFrame
+					if spawnPoint:IsA("BasePart") then
+						spawnCFrame = spawnPoint.CFrame
+					elseif spawnPoint:IsA("Model") then
+						spawnCFrame = spawnPoint:GetPivot()
+					end
+
+					if spawnCFrame then
+						local distance = rootPart and (spawnCFrame.Position - rootPart.Position).Magnitude or 0
+						if distance < bestDistance then
+							bestCFrame = spawnCFrame
+							bestDistance = distance
+						end
+					end
+				end
+			end
+
+			return bestCFrame
+		end
+
+		local function ensureFarmWeapon()
+			if _G.SelectWeapon and _G.SelectWeapon ~= "" then
+				return true
+			end
+
+			local character = plr.Character
+			local backpack = plr:FindFirstChildOfClass("Backpack")
+			local categories = {_G.ChooseWP or "Melee", "Melee", "Sword", "Blox Fruit", "Gun"}
+
+			for _, category in ipairs(categories) do
+				if character then
+					for _, tool in ipairs(character:GetChildren()) do
+						if tool:IsA("Tool") and tostring(tool.ToolTip) == category then
+							_G.SelectWeapon = tool.Name
+							return true
+						end
+					end
+				end
+
+				if backpack then
+					for _, tool in ipairs(backpack:GetChildren()) do
+						if tool:IsA("Tool") and tostring(tool.ToolTip) == category then
+							_G.SelectWeapon = tool.Name
+							return true
+						end
+					end
+				end
+			end
+
+			return false
+		end
+
+		while task.wait(math.max(0.1, tonumber(Sec) or 0.1)) do
+			if not _G.Level then
+				u286 = false
+				u287 = false
+			else
+				local ok, err = pcall(function()
+					local character = plr.Character or plr.CharacterAdded:Wait()
+					local rootPart = character:FindFirstChild("HumanoidRootPart")
+					local humanoid = character:FindFirstChildOfClass("Humanoid")
+
+					if not rootPart or not humanoid or humanoid.Health <= 0 then
+						return
+					end
+
+					local levelValue = plr.Data.Level.Value
+					local currentPosition = rootPart.Position
+
+					-- Preserve the original Sea 3 submerged-island transition.
+					if World3 and levelValue >= 2600 and not v293() then
+						u286 = false
+						u287 = true
+						local submarinePosition = CFrame.new(-16269.7041, 25.2288494, 1373.65955)
+
+						if (currentPosition - submarinePosition.Position).Magnitude > 12 then
+							_tp(submarinePosition)
+						elseif os.clock() - lastSubmarineTravelAt >= 4 then
+							lastSubmarineTravelAt = os.clock()
+							local modules = replicated:FindFirstChild("Modules")
+							local netFolder = modules and modules:FindFirstChild("Net")
+							local travelRemote = netFolder and netFolder:FindFirstChild("RF/SubmarineWorkerSpeak")
+							if travelRemote then
+								travelRemote:InvokeServer("TravelToSubmergedIsland")
+							end
+						end
+						return
+					end
+
+					u286 = true
+					u287 = false
+
+					local questData = QuestNeta()
+					if type(questData) ~= "table" or not questData[1] or not questData[2] or not questData[3] then
+						return
+					end
+
+					local targetMob = tostring(questData[5] or questData[1])
+					local questActive, questTitle = readQuestState()
+					local loweredTitle = string.lower(tostring(questTitle or ""))
+					local loweredMob = string.lower(targetMob)
+
+					-- Follow Xenon's state split: start only when there is no active quest.
+					if questActive and loweredTitle ~= ""
+						and not string.find(loweredTitle, loweredMob, 1, true)
+						and (string.find(loweredTitle, "defeat", 1, true) or string.find(loweredTitle, "kill", 1, true)) then
+						if os.clock() - lastAbandonAt >= 2 then
+							lastAbandonAt = os.clock()
+							replicated.Remotes.CommF_:InvokeServer("AbandonQuest")
+						end
+						return
+					end
+
+					if not questActive then
+						local questPoint = questData[6]
+						if typeof(questPoint) == "CFrame" then
+							if (rootPart.Position - questPoint.Position).Magnitude > 12 then
+								_tp(questPoint)
+								return
+							end
+						end
+
+						if os.clock() - lastStartQuestAt >= 2 then
+							lastStartQuestAt = os.clock()
+							local comm = replicated:FindFirstChild("Remotes")
+								and replicated.Remotes:FindFirstChild("CommF_")
+							if comm then
+								comm:InvokeServer("StartQuest", questData[3], questData[2])
+								task.wait(0.25)
+								pcall(function()
+									comm:InvokeServer("SetSpawnPoint")
+								end)
+							end
+						end
+						return
+					end
+
+					-- Active quest: find the nearest live mob for this objective and engage it.
+					if not ensureFarmWeapon() then
+						return
+					end
+
+					local target = findTargetEnemy(targetMob, rootPart)
+					if target then
+						t9.Kill(target, true)
+						pcall(AttackNoCoolDown)
+						return
+					end
+
+					-- If the target is not spawned yet, move to its spawn instead of the quest NPC.
+					local spawnCFrame = findTargetSpawn(targetMob)
+					if spawnCFrame then
+						_tp(spawnCFrame * CFrame.new(0, 20, 0))
+						return
+					end
+				end)
+
+				if not ok and os.clock() - lastFarmErrorAt >= 3 then
+					lastFarmErrorAt = os.clock()
+					warn("[Anti Hub] Auto Farm Level: " .. tostring(err))
+				end
+			end
 		end
 	end)
 end
