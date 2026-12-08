@@ -3902,38 +3902,36 @@ do
 							end
 
 							if not v333 then
-								local v341, v342, v343 = pairs(replicated:GetChildren())
-								local v344 = geniter(v341, v342, v343)
+								-- ReplicatedStorage may contain enemy templates, not live enemies.
+								-- Move only to a matching live spawn marker in Workspace.
+								local worldOrigin = workspace:FindFirstChild("_WorldOrigin")
+								local enemySpawns = worldOrigin and worldOrigin:FindFirstChild("EnemySpawns")
+								local currentCharacter = plr.Character
+								local currentRoot = currentCharacter and currentCharacter:FindFirstChild("HumanoidRootPart")
+								local nearestSpawn, nearestSpawnCFrame, nearestDistance = nil, nil, math.huge
 
-								while true do
-									local v345 = table.pack(v344())
+								if enemySpawns then
+									for _, spawnNode in ipairs(enemySpawns:GetChildren()) do
+										if string.find(string.lower(spawnNode.Name), string.lower(tostring(v332)), 1, true) then
+											local spawnCFrame
+											if spawnNode:IsA("BasePart") then
+												spawnCFrame = spawnNode.CFrame
+											elseif spawnNode:IsA("Model") then
+												spawnCFrame = spawnNode:GetPivot()
+											end
 
-									if not v345[1] then
-										break
-									end
-
-									local v346 = v345[3]
-
-									if string.find(string.lower(v346.Name), string.lower(tostring(v332)), 1, true) then
-										if t9.Alive(v346) then
-											v333 = true
-											_tp(v346.HumanoidRootPart.CFrame * CFrame.new(0, 20, 0))
-
-											break
+											if spawnCFrame then
+												local distance = currentRoot and (spawnCFrame.Position - currentRoot.Position).Magnitude or 0
+												if distance < nearestDistance then
+													nearestSpawn, nearestSpawnCFrame, nearestDistance = spawnNode, spawnCFrame, distance
+												end
+											end
 										end
 									end
 								end
-							end
 
-							if not v333 then
-								local v347, v348, v349 = pairs(workspace._WorldOrigin.EnemySpawns:GetChildren())
-
-								for _, v1 in v347, v348, v349 do
-									if string.find(string.lower(v1.Name), string.lower(tostring(v332)), 1, true) then
-										_tp(v1.CFrame * CFrame.new(0, 20, 0))
-
-										break
-									end
+								if nearestSpawn and nearestSpawnCFrame then
+									_tp(nearestSpawnCFrame * CFrame.new(0, 20, 0))
 								end
 							end
 						end
