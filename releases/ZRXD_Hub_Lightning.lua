@@ -3809,7 +3809,14 @@ do
             return true
         end
 
-		return string.find(string.lower(v312), string.lower(p65), 1, true) ~= nil
+        local titleText = string.lower(tostring(v312))
+        local targetText = string.lower(tostring(p65))
+        local targetBase = string.gsub(targetText, "%s*%b[]", "")
+        targetBase = string.gsub(targetBase, "^%s*(.-)%s*$", "%1")
+
+        -- Quest titles usually omit the level suffix included in the Quests module mob key.
+        return string.find(titleText, targetText, 1, true) ~= nil
+            or (targetBase ~= "" and string.find(titleText, targetBase, 1, true) ~= nil)
 	end
 	local function v313(p66, p67, p68)
 		if v311(p68) then
