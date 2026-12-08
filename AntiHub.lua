@@ -2357,7 +2357,7 @@ do
 	local mainContainer = main and main:FindFirstChild("MainContainer")
 
 	if main then
-		main.Size = UDim2.new(0, 600, 0, 359)
+		main.Size = UDim2.new(0, 580, 0, 359)
 		main.Active = true
 	end
 
@@ -2937,12 +2937,13 @@ do
 					local buttonText = string.lower(tostring(node.Text or ""))
 					if string.find(buttonText, "rumor", 1, true) then
 						AntiHubLastRumorAction = os.clock()
-						local clicked = pcall(function()
-							node:Activate()
-						end)
-						if not clicked and firesignal then
+						if firesignal then
 							pcall(function()
 								firesignal(node.MouseButton1Click)
+							end)
+						else
+							pcall(function()
+								node:Activate()
 							end)
 						end
 						break
@@ -3149,7 +3150,7 @@ do
 
 								while true do
 									task.wait(Sec)
-									_tp(v339.HumanoidRootPart.CFrame * CFrame.new(0, 20, 0))
+									-- t9.Kill already positions the player above the enemy.
 									t9.Kill(v339, _G.Level)
 
 									local currentQuestTitle = v305()
