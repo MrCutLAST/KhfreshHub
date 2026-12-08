@@ -3597,6 +3597,8 @@ do
         if not folder or not playerRoot then return nil end
 
         local wanted = string.lower(tostring(targetName or ""))
+        local wantedBase = string.gsub(wanted, "%s*%b[]", "")
+        wantedBase = string.gsub(wantedBase, "^%s*(.-)%s*$", "%1")
         if wanted == "" then return nil end
 
         local exactMob, exactDistance = nil, math.huge
@@ -3607,10 +3609,13 @@ do
                 local mobRoot = mob:FindFirstChild("HumanoidRootPart") or mob:FindFirstChild("Torso")
                 if humanoid and humanoid.Health > 0 and mobRoot then
                     local name = string.lower(mob.Name)
+                    local nameBase = string.gsub(name, "%s*%b[]", "")
+                    nameBase = string.gsub(nameBase, "^%s*(.-)%s*$", "%1")
                     local distance = (mobRoot.Position - playerRoot.Position).Magnitude
-                    if name == wanted and distance < exactDistance then
+                    if (name == wanted or nameBase == wantedBase) and distance < exactDistance then
                         exactMob, exactDistance = mob, distance
-                    elseif string.find(name, wanted, 1, true) and distance < partialDistance then
+                    elseif (string.find(name, wanted, 1, true) or string.find(nameBase, wantedBase, 1, true))
+                        and distance < partialDistance then
                         partialMob, partialDistance = mob, distance
                     end
                 end
@@ -3851,7 +3856,7 @@ do
 				local exitTo
 
 				repeat
-					pcall(function()
+					local farmWorkerOk, farmWorkerError = pcall(function()
 						local Character = plr.Character or plr.CharacterAdded:Wait()
 						local HumanoidRootPart = Character:WaitForChild("HumanoidRootPart")
 
@@ -3986,6 +3991,7 @@ do
 									else
 									movingLevelMob = nil
 									movingLevelSince = nil
+									stopLevelFarmTween()
 									pcall(function() BringEnemy(v339) end)
 									local attacked, attackInfo = performLevelFarmAttack()
 									_G.LevelFarmDebug = attacked and ("Attacking " .. tostring(v339.Name) .. " | " .. tostring(attackInfo)) or ("Target: " .. tostring(v339.Name) .. " | " .. tostring(attackInfo))
@@ -4013,6 +4019,7 @@ do
 									else
 										movingLevelMob = nil
 										movingLevelSince = nil
+										stopLevelFarmTween()
 										pcall(function() BringEnemy(v339) end)
 										local attacked, attackInfo = performLevelFarmAttack()
 										_G.LevelFarmDebug = attacked and ("Attacking " .. tostring(v339.Name) .. " | " .. tostring(attackInfo)) or ("Target: " .. tostring(v339.Name) .. " | " .. tostring(attackInfo))
@@ -4034,10 +4041,14 @@ do
 								local currentCharacter = plr.Character
 								local currentRoot = currentCharacter and currentCharacter:FindFirstChild("HumanoidRootPart")
 								local nearestSpawn, nearestSpawnCFrame, nearestDistance = nil, nil, math.huge
+								local spawnTargetName = string.lower(tostring(v332 or ""))
+								spawnTargetName = string.gsub(spawnTargetName, "%s*%b[]", "")
+								spawnTargetName = string.gsub(spawnTargetName, "^%s*(.-)%s*$", "%1")
 
 								if enemySpawns then
 									for _, spawnNode in ipairs(enemySpawns:GetChildren()) do
-										if string.find(string.lower(spawnNode.Name), string.lower(tostring(v332)), 1, true) then
+										local spawnName = string.lower(spawnNode.Name)
+										if string.find(spawnName, spawnTargetName, 1, true) then
 											local spawnCFrame
 											if spawnNode:IsA("BasePart") then
 												spawnCFrame = spawnNode.CFrame
@@ -4064,6 +4075,10 @@ do
 							end
 						end
 					end)
+                    if not farmWorkerOk then
+                        _G.LevelFarmDebug = "Worker error: " .. tostring(farmWorkerError)
+                        warn("[Anti Hub] Level Farm worker: " .. tostring(farmWorkerError))
+                    end
 					exitTo = nil
 
 					while task.wait(Sec) do
