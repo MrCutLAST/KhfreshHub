@@ -223,13 +223,34 @@ local t8 = {
 }
 
 EquipWeapon = function(p1)
-	if not p1 then
-		return
-	end
+    local Character = plr.Character
+    local Backpack = plr:FindFirstChildOfClass("Backpack")
+    if not Character or not Backpack then return false end
 
-	if plr.Backpack:FindFirstChild(p1) then
-		plr.Character.Humanoid:EquipTool(plr.Backpack:FindFirstChild(p1))
-	end
+    local Humanoid = Character:FindFirstChildOfClass("Humanoid")
+    if not Humanoid then return false end
+
+    local tool = p1 and (Character:FindFirstChild(p1) or Backpack:FindFirstChild(p1)) or nil
+    if not tool then
+        local preferred = _G.ChooseWP or "Melee"
+        for _, container in ipairs({Character, Backpack}) do
+            for _, child in ipairs(container:GetChildren()) do
+                if child:IsA("Tool") and child.ToolTip == preferred then
+                    tool = child
+                    _G.SelectWeapon = child.Name
+                    break
+                end
+            end
+            if tool then break end
+        end
+    end
+
+    if not tool or not tool:IsA("Tool") then return false end
+    _G.SelectWeapon = tool.Name
+    if tool.Parent == Backpack then
+        Humanoid:EquipTool(tool)
+    end
+    return Character:FindFirstChild(tool.Name) ~= nil
 end
 weaponSc = function(p2)
 	for _, child in pairs(plr.Backpack:GetChildren()) do
@@ -3088,9 +3109,69 @@ local t15 = {
     Travel = v237:AddTab("Teleport"),
     Shop = v237:AddTab("Shopping"),
     Misc = v237:AddTab("Miscellaneous"),
-    Updates = v237:AddTab("Updates")
+    Updates = v237:AddTab("Updates"),
+    Stack = v237:AddTab("Stack Farming")
 }
 lib.ToggleUI()
+
+-- Stack Farming: compact shortcuts to existing Bmonkie workers, without spawning duplicate farm loops.
+do
+    local core = t15.Stack:AddLeftGroupbox("Core Farming")
+    local events = t15.Stack:AddLeftGroupbox("Events / Items")
+    local diagnostics = t15.Stack:AddLeftGroupbox("Level Farm Diagnostics")
+    local migration = t15.Stack:AddLeftGroupbox("Secret Quest")
+    local mirrors = {}
+
+    local function addMirror(group, id, title, readValue, writeValue)
+        local control = group:AddToggle(id, {
+            Text = title,
+            Default = readValue() == true,
+            Callback = function(enabled) writeValue(enabled) end
+        })
+        table.insert(mirrors, {Control = control, Read = readValue})
+        return control
+    end
+
+    addMirror(core, "Stack_Level", "Level Farm", function() return _G.Level end, function(v) _G.Level = v end)
+    addMirror(core, "Stack_Nearest", "Nearest Mob Farm", function() return _G.AutoFarmNear end, function(v) _G.AutoFarmNear = v end)
+    addMirror(core, "Stack_Boss", "Boss Farm", function() return _G.FarmBoss end, function(v) _G.FarmBoss = v end)
+    addMirror(core, "Stack_All_Boss", "All Bosses", function() return _G.AutoFarmAllBoss end, function(v) _G.AutoFarmAllBoss = v end)
+    addMirror(core, "Stack_Material", "Material Farm", function() return getgenv().AutoMaterial end, function(v) getgenv().AutoMaterial = v end)
+
+    addMirror(events, "Stack_Factory", "Factory", function() return _G.AutoFactory end, function(v) _G.AutoFactory = v end)
+    addMirror(events, "Stack_Pirate_Raid", "Pirate Raid", function() return _G.AutoRaidCastle end, function(v) _G.AutoRaidCastle = v end)
+    addMirror(events, "Stack_Elite", "Elite Hunter", function() return _G.FarmEliteHunt end, function(v) _G.FarmEliteHunt = v end)
+    addMirror(events, "Stack_Bone", "Bone Farm", function() return _G.AutoFarm_Bone end, function(v) _G.AutoFarm_Bone = v end)
+    addMirror(events, "Stack_Chest", "Chest Farm", function() return _G.AutoFarmChest end, function(v) _G.AutoFarmChest = v end)
+    addMirror(events, "Stack_Berry", "Berry Farm", function() return _G.AutoBerry end, function(v) _G.AutoBerry = v end)
+    addMirror(events, "Stack_Cake", "Cake Prince", function() return _G.Auto_Cake_Prince end, function(v) _G.Auto_Cake_Prince = v end)
+
+    local levelStatus = diagnostics:AddLabel("Level Farm: idle")
+    local questStatus = diagnostics:AddLabel("Quest: checking...")
+    local weaponStatus = diagnostics:AddLabel("Weapon: checking...")
+    local attackStatus = diagnostics:AddLabel("Fast Attack / Bring Mobs: checking...")
+
+    migration:AddLabel("Auto Secret Quest from the newer hub is not wired in this build.")
+    migration:AddLabel("Its handler depends on the newer hub's separate Runtime state graph; no fake toggle is exposed.")
+
+    task.spawn(function()
+        while task.wait(0.6) do
+            for _, item in ipairs(mirrors) do
+                local ok, currentValue = pcall(item.Read)
+                if ok and item.Control:GetValue() ~= (currentValue == true) then
+                    item.Control:SetValue(currentValue == true)
+                end
+            end
+
+            pcall(function()
+                levelStatus:SetText("Level Farm: " .. (_G.Level and "ON" or "OFF"))
+                questStatus:SetText("Quest: " .. tostring(_G.CheckQuestVisible and select(2, _G.CheckQuestVisible()) or "not detected"))
+                weaponStatus:SetText("Weapon: " .. tostring(_G.SelectWeapon or "not found") .. " (" .. tostring(_G.ChooseWP or "Melee") .. ")")
+                attackStatus:SetText("Fast Attack: " .. (_G.Seriality and "ON" or "OFF") .. " / Bring Mobs: " .. (_B and "ON" or "OFF"))
+            end)
+        end
+    end)
+end
 
 -- Newer hub features: world progression + Frozen Dimension status/entry.
 do
@@ -3416,52 +3497,52 @@ local v277 = t15.Info:AddLeftGroupbox("Bone"):AddLabel("")
 
 GRP_Main_Select_Weapon = t15.Main:AddLeftGroupbox("Select Weapon")
 WeaponDropdown = GRP_Main_Select_Weapon:AddDropdown("Select_Weapon", {
-	Text = "Select Weapon",
-	Values = {
-		"Melee",
-		"Sword",
-		"Blox Fruit",
-		"Gun"
-	},
-	Default = "Melee",
-	Callback = function(p62)
-		_G.ChooseWP = p62
-	end
+    Text = "Select Weapon",
+    Values = {"Melee", "Sword", "Blox Fruit", "Gun"},
+    Default = "Melee",
+    Callback = function(category)
+        _G.ChooseWP = category or "Melee"
+        local Character = plr.Character
+        local Backpack = plr:FindFirstChildOfClass("Backpack")
+        for _, container in ipairs({Character, Backpack}) do
+            if container then
+                for _, child in ipairs(container:GetChildren()) do
+                    if child:IsA("Tool") and child.ToolTip == _G.ChooseWP then
+                        _G.SelectWeapon = child.Name
+                        break
+                    end
+                end
+            end
+            if _G.SelectWeapon then break end
+        end
+    end
 })
 
-do
-	spawn(function()
-		while task.wait(0.5) do
-			pcall(function()
-				if _G.ChooseWP == "Melee" then
-					for _, child in pairs(plr.Backpack:GetChildren()) do
-						if child.ToolTip == "Melee" then
-							_G.SelectWeapon = child.Name
-						end
-					end
-				elseif _G.ChooseWP == "Sword" then
-					for _, child in pairs(plr.Backpack:GetChildren()) do
-						if child.ToolTip == "Sword" then
-							_G.SelectWeapon = child.Name
-						end
-					end
-				elseif _G.ChooseWP == "Gun" then
-					for _, child in pairs(plr.Backpack:GetChildren()) do
-						if child.ToolTip == "Gun" then
-							_G.SelectWeapon = child.Name
-						end
-					end
-				elseif _G.ChooseWP == "Blox Fruit" then
-					for _, child in pairs(plr.Backpack:GetChildren()) do
-						if child.ToolTip == "Blox Fruit" then
-							_G.SelectWeapon = child.Name
-						end
-					end
-				end
-			end)
-		end
-	end)
-end
+-- Resolve the selected weapon from both Character (equipped tools) and Backpack.
+task.spawn(function()
+    while task.wait(0.35) do
+        pcall(function()
+            local category = _G.ChooseWP or "Melee"
+            local Character = plr.Character
+            local Backpack = plr:FindFirstChildOfClass("Backpack")
+            local found = nil
+            for _, container in ipairs({Character, Backpack}) do
+                if container then
+                    for _, child in ipairs(container:GetChildren()) do
+                        if child:IsA("Tool") and child.ToolTip == category then
+                            found = child
+                            break
+                        end
+                    end
+                end
+                if found then break end
+            end
+            if found then
+                _G.SelectWeapon = found.Name
+            end
+        end)
+    end
+end)
 
 GRP_Main_Farming = t15.Main:AddLeftGroupbox("Farming")
 FarmLevel = GRP_Main_Farming:AddToggle("Auto_Farm_Level", {
