@@ -3558,47 +3558,45 @@ do
 		return v298
 	end
 	local function v301(...)
-		if select("#", ...) == 1 and select(1, ...) == "Quest" then
-			local TrackedQuestFrame = game.Players.LocalPlayer.PlayerGui:FindFirstChild("TrackedQuestFrame")
-
-			if TrackedQuestFrame then
-				local Frame = TrackedQuestFrame:FindFirstChild("Frame")
-
-				if Frame then
-					return TrackedQuestFrame.Enabled and Frame.Visible
-				end
-			end
-		end
-
-		local v304 = v296(...)
-
-		return v304 ~= nil and v304.Visible == true
-	end
-	local function v305()
-		local TrackedQuestFrame = game.Players.LocalPlayer.PlayerGui:FindFirstChild("TrackedQuestFrame")
-
-		if TrackedQuestFrame then
-			local Frame = TrackedQuestFrame:FindFirstChild("Frame")
-
-			if Frame and Frame.Visible then
-				local header = Frame:FindFirstChild("header")
-				local textLabel = header and header:FindFirstChild("textLabel")
-
-				if textLabel and textLabel:IsA("TextLabel") then
-					return tostring(textLabel.Text)
-				end
-			end
-		end
-
-		local Quest = v296("Quest", "Container", "QuestTitle", "Title")
-
-		if Quest then
-			return tostring(Quest.Text)
-		end
-
-		return ""
-	end
-	local function v311(p65)
+        if select("#", ...) == 1 and select(1, ...) == "Quest" then
+            local playerGui = game.Players.LocalPlayer:FindFirstChildOfClass("PlayerGui")
+            local tracked = playerGui and playerGui:FindFirstChild("TrackedQuestFrame")
+            local trackedFrame = tracked and tracked:FindFirstChild("Frame")
+            if tracked and tracked.Enabled and trackedFrame and trackedFrame.Visible then
+                return true
+            end
+            local mainQuest = v296("Quest")
+            return mainQuest ~= nil and mainQuest.Visible == true
+        end
+        local object = v296(...)
+        return object ~= nil and object.Visible == true
+    end
+    local function v305()
+        local playerGui = game.Players.LocalPlayer:FindFirstChildOfClass("PlayerGui")
+        local tracked = playerGui and playerGui:FindFirstChild("TrackedQuestFrame")
+        local trackedFrame = tracked and tracked:FindFirstChild("Frame")
+        if tracked and tracked.Enabled and trackedFrame and trackedFrame.Visible then
+            local header = trackedFrame:FindFirstChild("header")
+            local titleNode = header and header:FindFirstChild("textLabel")
+            if titleNode then
+                if titleNode:IsA("TextLabel") then
+                    local text = tostring(titleNode.Text or "")
+                    if text ~= "" then return text end
+                else
+                    local nested = titleNode:FindFirstChildWhichIsA("TextLabel", true)
+                    if nested and tostring(nested.Text or "") ~= "" then
+                        return tostring(nested.Text)
+                    end
+                end
+            end
+        end
+        local questTitle = v296("Quest", "Container", "QuestTitle", "Title")
+        if questTitle and tostring(questTitle.Text or "") ~= "" then
+            return tostring(questTitle.Text)
+        end
+        return ""
+    end
+    local function v311(p65)
 		if not p65 then
 			return false
 		end
@@ -3776,7 +3774,9 @@ do
 
 								v339 = v340[3]
 
-								if string.find(v339.Name, v332) and t9.Alive(v339) then
+								if string.find(string.lower(v339.Name), string.lower(tostring(v332)), 1, true)
+                                and t9.Alive(v339)
+                                and v339:FindFirstChild("HumanoidRootPart") then
 									exitTo = 1
 
 									break
@@ -3814,7 +3814,7 @@ do
 
 									local v346 = v345[3]
 
-									if string.find(v346.Name, v332) then
+									if string.find(string.lower(v346.Name), string.lower(tostring(v332)), 1, true) then
 										if t9.Alive(v346) then
 											v333 = true
 											_tp(v346.HumanoidRootPart.CFrame * CFrame.new(0, 20, 0))
@@ -3829,7 +3829,7 @@ do
 								local v347, v348, v349 = pairs(workspace._WorldOrigin.EnemySpawns:GetChildren())
 
 								for _, v1 in v347, v348, v349 do
-									if string.find(v1.Name, v332) then
+									if string.find(string.lower(v1.Name), string.lower(tostring(v332)), 1, true) then
 										_tp(v1.CFrame * CFrame.new(0, 20, 0))
 
 										break
