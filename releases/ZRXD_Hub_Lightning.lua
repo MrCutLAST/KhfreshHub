@@ -39,6 +39,56 @@ if not plr then
 	return
 end
 
+-- A tiny visible bootstrap panel makes pre-UI stalls diagnosable instead of silent.
+local _antiBootGui, _antiBootLabel
+local _antiBootStage = "Starting"
+local function _antiBootStatus(stage)
+	_antiBootStage = tostring(stage)
+	if _antiBootLabel then
+		pcall(function() _antiBootLabel.Text = "ANTI HUB  |  " .. _antiBootStage end)
+	end
+end
+pcall(function()
+	local parent
+	if type(gethui) == "function" then
+		local ok, result = pcall(gethui)
+		if ok and typeof(result) == "Instance" then parent = result end
+	end
+	parent = parent or plr:FindFirstChildOfClass("PlayerGui") or game:GetService("CoreGui")
+	_antiBootGui = Instance.new("ScreenGui")
+	_antiBootGui.Name = "AntiHubBootStatus"
+	_antiBootGui.ResetOnSpawn = false
+	_antiBootGui.DisplayOrder = 1000000
+	local panel = Instance.new("Frame")
+	panel.Name = "Panel"
+	panel.AnchorPoint = Vector2.new(0.5, 0)
+	panel.Position = UDim2.new(0.5, 0, 0, 18)
+	panel.Size = UDim2.fromOffset(310, 42)
+	panel.BackgroundColor3 = Color3.fromRGB(28, 18, 21)
+	panel.BorderSizePixel = 0
+	panel.Parent = _antiBootGui
+	local corner = Instance.new("UICorner")
+	corner.CornerRadius = UDim.new(0, 9)
+	corner.Parent = panel
+	_antiBootLabel = Instance.new("TextLabel")
+	_antiBootLabel.BackgroundTransparency = 1
+	_antiBootLabel.Position = UDim2.fromOffset(12, 0)
+	_antiBootLabel.Size = UDim2.new(1, -24, 1, 0)
+	_antiBootLabel.Font = Enum.Font.GothamSemibold
+	_antiBootLabel.TextSize = 12
+	_antiBootLabel.TextColor3 = Color3.fromRGB(255, 235, 238)
+	_antiBootLabel.TextXAlignment = Enum.TextXAlignment.Left
+	_antiBootLabel.Text = "ANTI HUB  |  Starting"
+	_antiBootLabel.Parent = panel
+	_antiBootGui.Parent = parent
+end)
+task.delay(12, function()
+	if _antiBootGui and _antiBootGui.Parent and _antiBootStage ~= "Ready" then
+		_antiBootStatus("STALLED AT: " .. _antiBootStage .. "  |  open executor console")
+	end
+end)
+
+_antiBootStatus("Waiting for game")
 while not game:IsLoaded() and os.clock() < _antiStartupDeadline do
 	task.wait(0.1)
 end
@@ -71,7 +121,7 @@ if not Root then
 	return
 end
 
-replicated = game:GetService("ReplicatedStorage")
+_antiBootStatus("Loading world services")\nreplicated = game:GetService("ReplicatedStorage")
 local playerData = antiWaitForChild(plr, "Data", 15)
 local levelObject = antiWaitForChild(playerData, "Level", 15)
 Lv = levelObject and levelObject.Value or 1
@@ -280,9 +330,11 @@ local t7 = {
 	["Candy Rebel"] = CFrame.new(47, 61, -12889),
 	Ghost = CFrame.new(5251, 5, 1111)
 }
+local startupModules = antiWaitForChild(replicated, "Modules", 8)
+local startupNet = startupModules and antiWaitForChild(startupModules, "Net", 8)
 local t8 = {
-	RFJobsRemoteFunction = replicated.Modules.Net["RF/JobsRemoteFunction"],
-	RFCraft = replicated:WaitForChild("Modules"):WaitForChild("Net"):WaitForChild("RF/Craft")
+	RFJobsRemoteFunction = startupNet and startupNet:FindFirstChild("RF/JobsRemoteFunction") or nil,
+	RFCraft = startupNet and startupNet:FindFirstChild("RF/Craft") or nil
 }
 
 EquipWeapon = function(p1)
@@ -2130,8 +2182,18 @@ QuestBeta = function()
 end
 
 do
-	local Quests = require(game:GetService("ReplicatedStorage"):WaitForChild("Quests"))
-	local GuideModule = require(game:GetService("ReplicatedStorage"):WaitForChild("GuideModule"))
+	_antiBootStatus("Loading quest modules")
+	local replicatedStorage = game:GetService("ReplicatedStorage")
+	local questsModule = antiWaitForChild(replicatedStorage, "Quests", 8)
+	local guideModule = antiWaitForChild(replicatedStorage, "GuideModule", 8)
+	local questsOk, questsResult = false, {}
+	if questsModule then questsOk, questsResult = pcall(require, questsModule) end
+	local guideOk, guideResult = false, nil
+	if guideModule then guideOk, guideResult = pcall(require, guideModule) end
+	local Quests = questsOk and type(questsResult) == "table" and questsResult or {}
+	local GuideModule = guideOk and guideResult or nil
+	if not questsOk then warn("[Anti Hub] Quests module unavailable; quest automation will be limited.") end
+	if not guideOk then warn("[Anti Hub] GuideModule unavailable; NPC quest-point lookup will be limited.") end
 	local t13 = {
 		"MarineQuest",
 		"BartiloQuest",
@@ -2364,6 +2426,7 @@ do
 end
 
 
+_antiBootStatus("Building interface")
 local lib
 do
 lib = {}
@@ -3179,6 +3242,8 @@ local t15 = {
     Stack = v237:AddTab("Stack Farming")
 }
 lib.ToggleUI()
+_antiBootStatus("Ready")
+if _antiBootGui then pcall(function() _antiBootGui:Destroy() end) end
 
 -- Stack Farming: compact shortcuts to existing Bmonkie workers, without spawning duplicate farm loops.
 do
