@@ -3503,15 +3503,16 @@ WeaponDropdown = GRP_Main_Select_Weapon:AddDropdown("Select_Weapon", {
     Default = "Melee",
     Callback = function(category)
         _G.ChooseWP = category or "Melee"
-        local Character = plr.Character
+        _G.SelectWeapon = nil
+        local containers = {}
+        if plr.Character then table.insert(containers, plr.Character) end
         local Backpack = plr:FindFirstChildOfClass("Backpack")
-        for _, container in ipairs({Character, Backpack}) do
-            if container then
-                for _, child in ipairs(container:GetChildren()) do
-                    if child:IsA("Tool") and child.ToolTip == _G.ChooseWP then
-                        _G.SelectWeapon = child.Name
-                        break
-                    end
+        if Backpack then table.insert(containers, Backpack) end
+        for _, container in ipairs(containers) do
+            for _, child in ipairs(container:GetChildren()) do
+                if child:IsA("Tool") and child.ToolTip == _G.ChooseWP then
+                    _G.SelectWeapon = child.Name
+                    break
                 end
             end
             if _G.SelectWeapon then break end
@@ -3524,16 +3525,16 @@ task.spawn(function()
     while task.wait(0.35) do
         pcall(function()
             local category = _G.ChooseWP or "Melee"
-            local Character = plr.Character
+            local containers = {}
+            if plr.Character then table.insert(containers, plr.Character) end
             local Backpack = plr:FindFirstChildOfClass("Backpack")
+            if Backpack then table.insert(containers, Backpack) end
             local found = nil
-            for _, container in ipairs({Character, Backpack}) do
-                if container then
-                    for _, child in ipairs(container:GetChildren()) do
-                        if child:IsA("Tool") and child.ToolTip == category then
-                            found = child
-                            break
-                        end
+            for _, container in ipairs(containers) do
+                for _, child in ipairs(container:GetChildren()) do
+                    if child:IsA("Tool") and child.ToolTip == category then
+                        found = child
+                        break
                     end
                 end
                 if found then break end
