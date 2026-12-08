@@ -2282,7 +2282,7 @@ local lib
 do
 lib = {}
 -- ZRXD Lightning UI compatibility layer (native Roblox Instances)
-local lib = {}
+-- lib is the outer handle populated by this isolated UI scope.
 local _Players = game:GetService("Players")
 local _TweenService = game:GetService("TweenService")
 local _UserInputService = game:GetService("UserInputService")
