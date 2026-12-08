@@ -2411,7 +2411,7 @@ local top = make("Frame", {
 }, root)
 grad(top, Color3.fromRGB(26,26,30), Color3.fromRGB(112,24,34), 0)
 
-local brand = label(top, "🍌🐱😈  Anti-Banana Hub", 16, C.white, true)
+local brand = label(top, "🍌🐱😈  Anti Hub", 18, C.white, true)
 brand.Position = UDim2.fromOffset(18, 5)
 brand.Size = UDim2.new(0, 250, 0, 24)
 
@@ -3046,7 +3046,7 @@ end)
 
 function lib:CreateWindow(options)
     options = options or {}
-    brand.Text = tostring(options.Title or "🍌🐱😈  Anti-Banana Hub")
+    brand.Text = tostring(options.Title or "🍌🐱😈  Anti Hub")
     sub.Text = "RED DEVIL CAT  /  " .. string.upper(tostring(options.Subtitle or "BLOX FRUITS"))
     return window
 end
@@ -3092,7 +3092,7 @@ end
 end -- isolated ZRXD UI implementation scope
 
 local v237 = lib:CreateWindow({
-    Title = "🍌🐱😈  Anti-Banana Hub",
+    Title = "🍌🐱😈  Anti Hub",
     Subtitle = "Red Devil Cat",
 })
 local t15 = {
@@ -3151,6 +3151,7 @@ do
     local questStatus = diagnostics:AddLabel("Quest: checking...")
     local weaponStatus = diagnostics:AddLabel("Weapon: checking...")
     local attackStatus = diagnostics:AddLabel("Fast Attack / Bring Mobs: checking...")
+    local targetStatus = diagnostics:AddLabel("Farm Target: idle")
 
     migration:AddLabel("Auto Secret Quest from the newer hub is not wired in this build.")
     migration:AddLabel("Its handler depends on the newer hub's separate Runtime state graph; no fake toggle is exposed.")
@@ -3169,6 +3170,7 @@ do
                 questStatus:SetText("Quest: " .. tostring(_G.CheckQuestVisible and select(2, _G.CheckQuestVisible()) or "not detected"))
                 weaponStatus:SetText("Weapon: " .. tostring(_G.SelectWeapon or "not found") .. " (" .. tostring(_G.ChooseWP or "Melee") .. ")")
                 attackStatus:SetText("Fast Attack: " .. (_G.Seriality and "ON" or "OFF") .. " / Bring Mobs: " .. (_B and "ON" or "OFF"))
+                targetStatus:SetText("Farm Target: " .. tostring(_G.LevelFarmDebug or "idle"))
             end)
         end
     end)
@@ -3556,6 +3558,11 @@ FarmLevel = GRP_Main_Farming:AddToggle("Auto_Farm_Level", {
 		if not p63 then
 			alreadyTeleported = false
 			teleporting = false
+			movingLevelMob = nil
+			movingLevelSince = nil
+			_G.LevelFarmDebug = "stopped"
+		else
+			_G.LevelFarmDebug = "Starting / checking quest"
 		end
 	end
 })
@@ -3578,7 +3585,7 @@ do
         for _, mob in ipairs(folder:GetChildren()) do
             if mob:IsA("Model") then
                 local humanoid = mob:FindFirstChildOfClass("Humanoid")
-                local mobRoot = mob:FindFirstChild("HumanoidRootPart")
+                local mobRoot = mob:FindFirstChild("HumanoidRootPart") or mob:FindFirstChild("Torso")
                 if humanoid and humanoid.Health > 0 and mobRoot then
                     local name = string.lower(mob.Name)
                     local distance = (mobRoot.Position - playerRoot.Position).Magnitude
@@ -3593,41 +3600,37 @@ do
         return exactMob or partialMob
     end
 
-	_G.CheckQuestVisible = function(p64)
-		local LocalPlayer = p64 or game.Players.LocalPlayer
-		local Quest = LocalPlayer.PlayerGui:FindFirstChild("Main") and LocalPlayer.PlayerGui.Main:FindFirstChild("Quest")
-		local TrackedQuestFrame = LocalPlayer.PlayerGui:FindFirstChild("TrackedQuestFrame")
+    local function performLevelFarmAttack()
+        local character = plr.Character
+        local humanoid = character and character:FindFirstChildOfClass("Humanoid")
+        if not character or not humanoid or humanoid.Health <= 0 then
+            return false, "Character unavailable"
+        end
 
-		if Quest and Quest.Visible then
-			local s10 = ""
+        -- EquipWeapon accepts the selected tool name and can resolve the selected category
+        -- from Character/Backpack when the name has not been resolved yet.
+        pcall(function() EquipWeapon(_G.SelectWeapon) end)
+        local tool = character:FindFirstChildOfClass("Tool")
+        if not tool then
+            return false, "Equip a weapon first"
+        end
 
-			pcall(function()
-				s10 = Quest.Container.QuestTitle.Title.Text
-			end)
-
-			return true, s10
-		end
-
-		if TrackedQuestFrame then
-			if TrackedQuestFrame.Enabled then
-				local s11 = ""
-
-				pcall(function()
-					s11 = TrackedQuestFrame.Frame.header.textLabel.Text
-				end)
-
-				if s11 == "" then
-					pcall(function()
-						s11 = TrackedQuestFrame.Frame.header.textLabel.textLabel.Text
-					end)
-				end
-
-				return true, s11
-			end
-		end
-
-		return false, ""
-	end
+        -- Use the ordinary equipped-tool activation and mouse input. The open-source
+        -- Blox Fruits examples use these input paths in addition to their farm movement.
+        pcall(function() tool:Activate() end)
+        pcall(function()
+            vim2:CaptureController()
+            vim2:Button1Down(Vector2.new(1280, 672))
+            task.wait(0.04)
+            vim2:Button1Up(Vector2.new(1280, 672))
+        end)
+        pcall(function()
+            vim1:SendMouseButtonEvent(0, 0, 0, true, game, 1)
+            task.wait(0.04)
+            vim1:SendMouseButtonEvent(0, 0, 0, false, game, 1)
+        end)
+        return true, tool.Name
+    end
 
 	local function v293()
 		if not plr.Character then
@@ -3887,19 +3890,69 @@ do
 
 							if v339 then
 								v333 = true
-								while _G.Level and v301("Quest") do
-									task.wait(Sec)
-									local humanoid = v339:FindFirstChildOfClass("Humanoid")
-									local mobRoot = v339:FindFirstChild("HumanoidRootPart")
-									if not v339.Parent or not humanoid or humanoid.Health <= 0 or not mobRoot then
-										break
+								local character = plr.Character
+								local playerRoot = character and character:FindFirstChild("HumanoidRootPart")
+								local mobRoot = v339:FindFirstChild("HumanoidRootPart") or v339:FindFirstChild("Torso")
+								local mobHumanoid = v339:FindFirstChildOfClass("Humanoid")
+
+								if playerRoot and mobRoot and mobHumanoid and mobHumanoid.Health > 0 then
+									local selected = EquipWeapon(_G.SelectWeapon)
+									local tool = character:FindFirstChildOfClass("Tool")
+									local isFruit = tool and tool.ToolTip == "Blox Fruit"
+									local hoverY = isFruit and 14 or 7
+									local desired = mobRoot.CFrame * CFrame.new(0, hoverY, 0)
+									local distance = (playerRoot.Position - desired.Position).Magnitude
+
+									if distance > (isFruit and 22 or 15) then
+										_G.LevelFarmDebug = "Moving to " .. tostring(v339.Name) .. " (" .. math.floor(distance) .. " studs)"
+										-- Do not create a new tween every 0.1s; only restart after a timeout.
+										if movingLevelMob ~= v339 or not movingLevelSince or os.clock() - movingLevelSince > math.clamp(distance / 150 + 3, 4, 18) then
+											movingLevelMob = v339
+											movingLevelSince = os.clock()
+											_tp(desired)
+										end
+									else
+									movingLevelMob = nil
+									movingLevelSince = nil
+									pcall(function() BringEnemy(v339) end)
+									local attacked, attackInfo = performLevelFarmAttack()
+									_G.LevelFarmDebug = attacked and ("Attacking " .. tostring(v339.Name) .. " | " .. tostring(attackInfo)) or ("Target: " .. tostring(v339.Name) .. " | " .. tostring(attackInfo))
+								end
+								while _G.Level and v301("Quest") and v339.Parent do
+									task.wait(0.12)
+									local currentHumanoid = v339:FindFirstChildOfClass("Humanoid")
+									local currentRoot = v339:FindFirstChild("HumanoidRootPart") or v339:FindFirstChild("Torso")
+									if not currentHumanoid or currentHumanoid.Health <= 0 or not currentRoot then break end
+									character = plr.Character
+									playerRoot = character and character:FindFirstChild("HumanoidRootPart")
+									if not playerRoot then break end
+									tool = character:FindFirstChildOfClass("Tool")
+									isFruit = tool and tool.ToolTip == "Blox Fruit"
+									hoverY = isFruit and 14 or 7
+									desired = currentRoot.CFrame * CFrame.new(0, hoverY, 0)
+									distance = (playerRoot.Position - desired.Position).Magnitude
+									if distance > (isFruit and 22 or 15) then
+										_G.LevelFarmDebug = "Moving to " .. tostring(v339.Name) .. " (" .. math.floor(distance) .. " studs)"
+										if movingLevelMob ~= v339 or not movingLevelSince or os.clock() - movingLevelSince > math.clamp(distance / 150 + 3, 4, 18) then
+											movingLevelMob = v339
+											movingLevelSince = os.clock()
+											_tp(desired)
+										end
+									else
+										movingLevelMob = nil
+										movingLevelSince = nil
+										pcall(function() BringEnemy(v339) end)
+										local attacked, attackInfo = performLevelFarmAttack()
+										_G.LevelFarmDebug = attacked and ("Attacking " .. tostring(v339.Name) .. " | " .. tostring(attackInfo)) or ("Target: " .. tostring(v339.Name) .. " | " .. tostring(attackInfo))
 									end
-									pcall(function() t9.Kill(v339, _G.Level) end)
-									local character = plr.Character
-									local tool = character and character:FindFirstChildOfClass("Tool")
-									if tool then pcall(function() tool:Activate() end) end
+								end
+								local latestHumanoid = v339:FindFirstChildOfClass("Humanoid")
+								if not latestHumanoid or latestHumanoid.Health <= 0 then
+									_G.LevelFarmDebug = "Defeated " .. tostring(v339.Name)
+									break
 								end
 							end
+					end
 
 							if not v333 then
 								-- ReplicatedStorage may contain enemy templates, not live enemies.
@@ -32458,7 +32511,7 @@ do
 end
 
 lib:Notify({
-    Title = "Anti-Banana Hub",
+    Title = "Anti Hub",
     Description = "Let me skid banana haha",
     Duration = 5
 })
