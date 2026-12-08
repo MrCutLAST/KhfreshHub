@@ -1263,10 +1263,12 @@ do
 					if Part and Part.Parent == workspace then
 						local PrimaryPart = LocalPlayer.Character and LocalPlayer.Character.PrimaryPart
 
-						if PrimaryPart and (PrimaryPart.Position - Part.Position).Magnitude <= 200 then
-							PrimaryPart.CFrame = CFrame.new(Part.Position)
-						else
-							Part.CFrame = PrimaryPart.CFrame
+						if PrimaryPart and not _G.LevelFarmDirectMove then
+							if (PrimaryPart.Position - Part.Position).Magnitude <= 200 then
+								PrimaryPart.CFrame = CFrame.new(Part.Position)
+							else
+								Part.CFrame = PrimaryPart.CFrame
+							end
 						end
 					end
 
@@ -3133,7 +3135,17 @@ do
         return control
     end
 
-    addMirror(core, "Stack_Level", "Level Farm", function() return _G.Level end, function(v) _G.Level = v end)
+    addMirror(core, "Stack_Level", "Level Farm", function() return _G.Level end, function(v)
+        _G.Level = v
+        _G.LevelFarmDirectMove = v == true
+        if not v then
+            pcall(function()
+                if _G.LevelFarmTween and _G.LevelFarmTween.PlaybackState == Enum.PlaybackState.Playing then _G.LevelFarmTween:Cancel() end
+                _G.LevelFarmTween = nil
+                _G.LevelFarmTweenTarget = nil
+            end)
+        end
+    end)
     addMirror(core, "Stack_Nearest", "Nearest Mob Farm", function() return _G.AutoFarmNear end, function(v) _G.AutoFarmNear = v end)
     addMirror(core, "Stack_Boss", "Boss Farm", function() return _G.FarmBoss end, function(v) _G.FarmBoss = v end)
     addMirror(core, "Stack_All_Boss", "All Bosses", function() return _G.AutoFarmAllBoss end, function(v) _G.AutoFarmAllBoss = v end)
@@ -3554,8 +3566,15 @@ FarmLevel = GRP_Main_Farming:AddToggle("Auto_Farm_Level", {
 	Default = false,
 	Callback = function(p63)
 		_G.Level = p63
+		_G.LevelFarmDirectMove = p63 == true
 
 		if not p63 then
+			pcall(function()
+				local activeTween = _G.LevelFarmTween
+				if activeTween and activeTween.PlaybackState == Enum.PlaybackState.Playing then activeTween:Cancel() end
+				_G.LevelFarmTween = nil
+				_G.LevelFarmTweenTarget = nil
+			end)
 			alreadyTeleported = false
 			teleporting = false
 			movingLevelMob = nil
@@ -3630,6 +3649,54 @@ do
             vim1:SendMouseButtonEvent(0, 0, 0, false, game, 1)
         end)
         return true, tool.Name
+    end
+
+    local function stopLevelFarmTween()
+        local activeTween = _G.LevelFarmTween
+        if activeTween then
+            pcall(function()
+                if activeTween.PlaybackState == Enum.PlaybackState.Playing then activeTween:Cancel() end
+            end)
+        end
+        _G.LevelFarmTween = nil
+        _G.LevelFarmTweenTarget = nil
+    end
+
+    local function moveLevelFarmTo(destination)
+        local character = plr.Character
+        local root = character and character:FindFirstChild("HumanoidRootPart")
+        if not root or not destination then return false end
+        if typeof(destination) == "Vector3" then destination = CFrame.new(destination)
+        elseif typeof(destination) ~= "CFrame" then return false end
+
+        _G.LevelFarmDirectMove = true
+        local distance = (root.Position - destination.Position).Magnitude
+        if distance <= 7 then
+            stopLevelFarmTween()
+            return true
+        end
+
+        local activeTween = _G.LevelFarmTween
+        local activeTarget = _G.LevelFarmTweenTarget
+        if activeTween and activeTarget
+            and (activeTarget.Position - destination.Position).Magnitude < 18
+            and activeTween.PlaybackState == Enum.PlaybackState.Playing then
+            return true
+        end
+
+        stopLevelFarmTween()
+        local duration = math.clamp(distance / 300, 0.15, 8)
+        local tween = TW:Create(root, TweenInfo.new(duration, Enum.EasingStyle.Linear), {CFrame = destination})
+        _G.LevelFarmTween = tween
+        _G.LevelFarmTweenTarget = destination
+        tween.Completed:Connect(function()
+            if _G.LevelFarmTween == tween then
+                _G.LevelFarmTween = nil
+                _G.LevelFarmTweenTarget = nil
+            end
+        end)
+        tween:Play()
+        return true
     end
 
 	local function v293()
@@ -3775,7 +3842,12 @@ do
 
 	task.spawn(function()
 		while task.wait(Sec) do
+			if not _G.Level then
+				stopLevelFarmTween()
+				_G.LevelFarmDirectMove = false
+			end
 			if _G.Level then
+				_G.LevelFarmDirectMove = true
 				local exitTo
 
 				repeat
@@ -3801,7 +3873,7 @@ do
 
 							while true do
 								task.wait(Sec)
-								_tp(cFrame)
+								moveLevelFarmTo(cFrame)
 								n2 += 1
 
 								if _G.Level then
@@ -3871,7 +3943,7 @@ do
 								local v331 = v329[6]
 
 								if v331 then
-									_tp(v331)
+									moveLevelFarmTo(v331)
 									task.wait(2)
 
 									if (HumanoidRootPart.Position - v331.Position).Magnitude <= 10 then
@@ -3909,7 +3981,7 @@ do
 										if movingLevelMob ~= v339 or not movingLevelSince or os.clock() - movingLevelSince > math.clamp(distance / 150 + 3, 4, 18) then
 											movingLevelMob = v339
 											movingLevelSince = os.clock()
-											_tp(desired)
+											moveLevelFarmTo(desired)
 										end
 									else
 									movingLevelMob = nil
@@ -3936,7 +4008,7 @@ do
 										if movingLevelMob ~= v339 or not movingLevelSince or os.clock() - movingLevelSince > math.clamp(distance / 150 + 3, 4, 18) then
 											movingLevelMob = v339
 											movingLevelSince = os.clock()
-											_tp(desired)
+											moveLevelFarmTo(desired)
 										end
 									else
 										movingLevelMob = nil
@@ -3984,7 +4056,10 @@ do
 								end
 
 								if nearestSpawn and nearestSpawnCFrame then
-									_tp(nearestSpawnCFrame * CFrame.new(0, 20, 0))
+									_G.LevelFarmDebug = "Moving to spawn: " .. tostring(nearestSpawn.Name)
+									moveLevelFarmTo(nearestSpawnCFrame * CFrame.new(0, 20, 0))
+								else
+									_G.LevelFarmDebug = "No matching spawn for " .. tostring(v332)
 								end
 							end
 						end
