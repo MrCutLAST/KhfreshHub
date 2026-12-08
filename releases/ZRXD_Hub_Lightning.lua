@@ -2406,7 +2406,8 @@ local top = make("Frame", {
     Name = "TopBar",
     Size = UDim2.new(1, 0, 0, 50),
     BackgroundColor3 = C.panel,
-    BorderSizePixel = 0
+    BorderSizePixel = 0,
+    Active = true
 }, root)
 grad(top, Color3.fromRGB(26,26,30), Color3.fromRGB(112,24,34), 0)
 
@@ -3653,6 +3654,12 @@ do
         return object ~= nil and object.Visible == true
     end
     local function v305()
+        -- Prefer the quest title shown by Main.Quest; TrackedQuestFrame may be present but stale/hidden.
+        local questTitle = v296("Quest", "Container", "QuestTitle", "Title")
+        if questTitle and tostring(questTitle.Text or "") ~= "" then
+            return tostring(questTitle.Text)
+        end
+
         local playerGui = game.Players.LocalPlayer:FindFirstChildOfClass("PlayerGui")
         local tracked = playerGui and playerGui:FindFirstChild("TrackedQuestFrame")
         local trackedFrame = tracked and tracked:FindFirstChild("Frame")
@@ -3670,10 +3677,6 @@ do
                     end
                 end
             end
-        end
-        local questTitle = v296("Quest", "Container", "QuestTitle", "Title")
-        if questTitle and tostring(questTitle.Text or "") ~= "" then
-            return tostring(questTitle.Text)
         end
         return ""
     end
