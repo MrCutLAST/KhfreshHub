@@ -2278,6 +2278,9 @@ do
 end
 
 
+local lib
+do
+lib = {}
 -- ZRXD Lightning UI compatibility layer (native Roblox Instances)
 local lib = {}
 local _Players = game:GetService("Players")
@@ -3005,6 +3008,8 @@ function lib:Notify(options)
     end)
     return toast
 end
+
+end -- isolated ZRXD UI implementation scope
 
 local v237 = lib:CreateWindow({
     Title = "ZRXD HUB",
