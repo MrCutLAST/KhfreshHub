@@ -110,7 +110,9 @@ while not character and os.clock() < characterDeadline do
 	task.wait(0.1)
 	character = plr.Character
 end
+_antiBootStatus("Waiting for character")
 if not character then
+	_antiBootStatus("STOPPED: character did not load")
 	warn("[Anti Hub] Startup stopped: character did not load within 20 seconds.")
 	return
 end
