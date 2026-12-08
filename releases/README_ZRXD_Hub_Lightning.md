@@ -1,39 +1,59 @@
 # ZRXD Hub — Lightning Edition
 
-This branch contains a UI integration build based on the user's older Bmonkie core.
+A compact ZRXD UI integration based on the user's older Bmonkie core.
 
 ## Build
 
 - Main script: `releases/ZRXD_Hub_Lightning.lua`
-- Base source: `Bmonkie` from branch `main`
-- UI: native Roblox Instances, implemented as a compatibility layer inside the script
-- Branding: ZRXD ϟ / white + blue gradient
-- UI hotkey: Right Ctrl
+- Base source: `Bmonkie` on `main`
+- UI: native Roblox Instances; the external Banana UI library is removed
+- Theme: black / red / white, no tab icons
+- Window: compact, draggable title bar, floating ZRXD show/hide button, Right Ctrl hotkey
+- UI controls: smooth toggle and tab transitions
 
-## Preserved UI API
+## Preserved Bmonkie UI API
 
-The compatibility layer implements the APIs used by Bmonkie:
+The native compatibility layer implements:
 - `CreateWindow`, `AddTab`, `AddLeftGroupbox`
 - `AddToggle`, `AddDropdown`, `AddSlider`
 - `AddButton`, `AddInput`, `AddLabel` / `SetText`
 - `ToggleUI`, `Notify`
 
-The original Bmonkie gameplay functions and callbacks are retained; the former Banana UI loader is removed.
+Default values are now sent through their callbacks when controls are created. This matters for Bmonkie globals initialized by UI callbacks, including selected weapon, Fast Attack, and Bring Mobs.
+
+## Level Farm fixes in this build
+
+- Quest visibility checks fall back to `Main.Quest` when a stale/hidden `TrackedQuestFrame` exists.
+- Quest title lookup prefers the active `Main.Quest` title and then falls back to the tracked quest frame.
+- Target mob matching is case-insensitive and checks for a HumanoidRootPart.
+- Weapon resolution checks both the equipped Character and Backpack. The equip helper also accepts an already-equipped tool.
+
+These are source-level fixes; live behavior still needs executor/game testing.
 
 ## Added from the newer hub
 
 - Auto New World (Second Sea)
-- Auto Third World (uses Bartilo quest progress and Flamingo access check)
-- Frozen Dimension status
-- Auto teleport/open Leviathan Gate
+- Auto Third World (Bartilo / access check)
+- Frozen Dimension status and gate shortcut
 - Leviathan Spy information button
 
-The newer hub's full Auto Secret Quest / Stack Farming internals were not transplanted because they depend on a separate obfuscated Runtime state graph. They are not represented as working features in this build.
+## Stack Farming tab
 
-## Important verification notes
+The Stack Farming tab is a compact shortcut panel connected to existing Bmonkie workers:
+- Level, nearest mob, boss, all-boss, and material farming
+- Factory, Pirate Raid, Elite Hunter, Bone, Chest, Berry, and Cake Prince
 
-- Structural checks confirm the old UI API calls are covered and the remote Banana UI library is no longer loaded.
-- The build has not been executed inside Roblox or an executor in this environment. Live-game behavior, executor compatibility, server remotes, and the new progression actions therefore remain unverified.
-- Existing game/server HTTP calls and the old queued chest script dependency remain in the Bmonkie core; only the external UI-library dependency was removed.
+These are mirrored toggles for existing workers, not a port of the newer hub's independent Stack Farming scheduler.
 
-Use the raw script URL from this branch. Do not assume a successful static check proves every gameplay routine works in the current game update.
+## Auto Secret Quest status
+
+The newer hub's Auto Secret Quest engine is **not integrated** in this build. In its source, `StartAutoSecretQuest` is a closure created by the large `Features.initializeFarmingAndQuests` Runtime graph and depends on that graph's local services/state. A standalone toggle would be misleading, so the UI labels this engine as not wired rather than pretending it runs.
+
+## Verification notes
+
+- Static checks: balanced Lua blocks/delimiters, UI compatibility methods present, external Banana UI dependency absent.
+- Not executed in Roblox or an executor in this environment. Live game remotes, executor-specific APIs, teleport/movement, and farm combat remain unverified.
+- Existing gameplay code still contains executor-specific APIs and game/server HTTP lookups from the original Bmonkie source.
+
+Raw script:
+`https://raw.githubusercontent.com/MrCutLAST/KhfreshHub/zrxd-lightning-integration-20261208/releases/ZRXD_Hub_Lightning.lua`
