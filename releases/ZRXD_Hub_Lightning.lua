@@ -2289,16 +2289,17 @@ local _UserInputService = game:GetService("UserInputService")
 local _LocalPlayer = _Players.LocalPlayer
 
 local C = {
-    white = Color3.fromRGB(255,255,255),
-    canvas = Color3.fromRGB(246,250,255),
-    card = Color3.fromRGB(255,255,255),
-    text = Color3.fromRGB(22,34,54),
-    muted = Color3.fromRGB(103,121,146),
-    blue = Color3.fromRGB(47,135,255),
-    blue2 = Color3.fromRGB(105,180,255),
-    blueSoft = Color3.fromRGB(226,240,255),
-    line = Color3.fromRGB(232,241,251),
-    off = Color3.fromRGB(229,235,243)
+    white = Color3.fromRGB(248,248,250),
+    canvas = Color3.fromRGB(17,17,20),
+    card = Color3.fromRGB(29,29,34),
+    panel = Color3.fromRGB(22,22,26),
+    text = Color3.fromRGB(246,246,248),
+    muted = Color3.fromRGB(158,158,166),
+    red = Color3.fromRGB(220,45,58),
+    red2 = Color3.fromRGB(255,82,92),
+    redSoft = Color3.fromRGB(58,25,30),
+    line = Color3.fromRGB(55,55,62),
+    off = Color3.fromRGB(62,62,69)
 }
 
 local function make(className, properties, parent)
@@ -2361,19 +2362,19 @@ local root = make("Frame", {
     Name = "Main",
     AnchorPoint = Vector2.new(0.5, 0.5),
     Position = UDim2.fromScale(0.5, 0.5),
-    Size = UDim2.fromOffset(840, 580),
-    BackgroundColor3 = C.white,
+    Size = UDim2.fromOffset(760, 510),
+    BackgroundColor3 = C.canvas,
     BorderSizePixel = 0,
     ClipsDescendants = true
 }, screen)
-round(root, 18)
+round(root, 14)
 
 local scale = make("UIScale", {Scale = 1}, root)
 local function updateScale()
     local camera = workspace.CurrentCamera
     if not camera then return end
     local viewport = camera.ViewportSize
-    scale.Scale = math.clamp(math.min(viewport.X / 860, viewport.Y / 610), 0.42, 1)
+    scale.Scale = math.clamp(math.min(viewport.X / 780, viewport.Y / 540), 0.48, 1)
 end
 updateScale()
 if workspace.CurrentCamera then
@@ -2382,65 +2383,123 @@ end
 
 local top = make("Frame", {
     Name = "TopBar",
-    Size = UDim2.new(1, 0, 0, 58),
-    BackgroundColor3 = C.white,
+    Size = UDim2.new(1, 0, 0, 50),
+    BackgroundColor3 = C.panel,
     BorderSizePixel = 0
 }, root)
-grad(top, Color3.fromRGB(255,255,255), Color3.fromRGB(218,237,255), 0)
+grad(top, Color3.fromRGB(26,26,30), Color3.fromRGB(112,24,34), 0)
 
-local brand = label(top, "ϟ  ZRXD HUB", 20, C.text, true)
-brand.Position = UDim2.fromOffset(22, 7)
-brand.Size = UDim2.new(0, 250, 0, 27)
+local brand = label(top, "ZRXD HUB", 18, C.white, true)
+brand.Position = UDim2.fromOffset(18, 5)
+brand.Size = UDim2.new(0, 250, 0, 24)
 
-local sub = label(top, "LIGHTNING EDITION  •  BLOX FRUITS", 9, C.muted, true)
-sub.Position = UDim2.fromOffset(24, 34)
-sub.Size = UDim2.new(0, 300, 0, 14)
+local sub = label(top, "LIGHTNING EDITION  /  BLOX FRUITS", 8, Color3.fromRGB(222,200,203), true)
+sub.Position = UDim2.fromOffset(19, 29)
+sub.Size = UDim2.new(0, 300, 0, 13)
 
 local hideButton = make("TextButton", {
     Name = "Hide",
-    Text = "—",
+    Text = "MIN",
     Font = Enum.Font.GothamBold,
-    TextSize = 18,
-    TextColor3 = C.text,
-    BackgroundColor3 = Color3.fromRGB(238,246,255),
+    TextSize = 9,
+    TextColor3 = C.white,
+    BackgroundColor3 = Color3.fromRGB(74,35,40),
     BorderSizePixel = 0,
-    Size = UDim2.fromOffset(34, 30),
-    Position = UDim2.new(1, -82, 0, 14),
+    Size = UDim2.fromOffset(42, 26),
+    Position = UDim2.new(1, -94, 0, 12),
     AutoButtonColor = false
 }, top)
 round(hideButton, 9)
 
 local closeButton = make("TextButton", {
     Name = "Close",
-    Text = "×",
-    Font = Enum.Font.Gotham,
-    TextSize = 22,
-    TextColor3 = C.text,
-    BackgroundColor3 = Color3.fromRGB(238,246,255),
+    Text = "CLOSE",
+    Font = Enum.Font.GothamBold,
+    TextSize = 8,
+    TextColor3 = C.white,
+    BackgroundColor3 = C.red,
     BorderSizePixel = 0,
-    Size = UDim2.fromOffset(34, 30),
-    Position = UDim2.new(1, -42, 0, 14),
+    Size = UDim2.fromOffset(42, 26),
+    Position = UDim2.new(1, -46, 0, 12),
     AutoButtonColor = false
 }, top)
-round(closeButton, 9)
+round(closeButton, 8)
+
+local floatingButton = make("TextButton", {
+    Name = "ZRXD_Floating_Toggle",
+    Text = "ZRXD",
+    Font = Enum.Font.GothamBold,
+    TextSize = 11,
+    TextColor3 = C.white,
+    BackgroundColor3 = C.red,
+    BorderSizePixel = 0,
+    Size = UDim2.fromOffset(62, 32),
+    Position = UDim2.new(0, 18, 1, -54),
+    Visible = false,
+    AutoButtonColor = false,
+    ZIndex = 1000
+}, screen)
+round(floatingButton, 10)
+grad(floatingButton, C.red2, C.red, 0)
+
+local rootSize = UDim2.fromOffset(760, 510)
+local uiAnimating = false
+local function setUIVisible(visible)
+    if uiAnimating then return end
+    uiAnimating = true
+    if visible then
+        floatingButton.Visible = false
+        root.Visible = true
+        root.Size = UDim2.fromOffset(0, 0)
+        local tween = _TweenService:Create(root, TweenInfo.new(0.18, Enum.EasingStyle.Quart, Enum.EasingDirection.Out), {Size = rootSize})
+        tween:Play()
+        tween.Completed:Connect(function() uiAnimating = false end)
+    else
+        local tween = _TweenService:Create(root, TweenInfo.new(0.16, Enum.EasingStyle.Quart, Enum.EasingDirection.In), {Size = UDim2.fromOffset(0, 0)})
+        tween:Play()
+        tween.Completed:Connect(function()
+            root.Visible = false
+            root.Size = rootSize
+            floatingButton.Visible = true
+            uiAnimating = false
+        end)
+    end
+end
+
+local dragActive, dragStart, dragOrigin = false, nil, nil
+top.InputBegan:Connect(function(input)
+    if input.UserInputType ~= Enum.UserInputType.MouseButton1 and input.UserInputType ~= Enum.UserInputType.Touch then return end
+    local rightEdge = top.AbsolutePosition.X + top.AbsoluteSize.X - 145
+    if input.Position.X >= rightEdge then return end
+    dragActive, dragStart, dragOrigin = true, input.Position, root.Position
+    input.Changed:Connect(function()
+        if input.UserInputState == Enum.UserInputState.End then dragActive = false end
+    end)
+end)
+_UserInputService.InputChanged:Connect(function(input)
+    if not dragActive then return end
+    if input.UserInputType ~= Enum.UserInputType.MouseMovement and input.UserInputType ~= Enum.UserInputType.Touch then return end
+    local delta = input.Position - dragStart
+    root.Position = UDim2.new(dragOrigin.X.Scale, dragOrigin.X.Offset + delta.X, dragOrigin.Y.Scale, dragOrigin.Y.Offset + delta.Y)
+end)
 
 local side = make("Frame", {
     Name = "Navigation",
-    Position = UDim2.fromOffset(0, 58),
-    Size = UDim2.new(0, 188, 1, -58),
-    BackgroundColor3 = Color3.fromRGB(249,252,255),
+    Position = UDim2.fromOffset(0, 50),
+    Size = UDim2.new(0, 164, 1, -50),
+    BackgroundColor3 = Color3.fromRGB(22,22,26),
     BorderSizePixel = 0
 }, root)
 
-label(side, "WORKSPACE", 10, C.muted, true).Position = UDim2.fromOffset(18, 13)
+label(side, "NAVIGATION", 9, C.muted, true).Position = UDim2.fromOffset(16, 11)
 local navScroll = make("ScrollingFrame", {
     Name = "Tabs",
-    Position = UDim2.fromOffset(10, 36),
-    Size = UDim2.new(1, -20, 1, -48),
+    Position = UDim2.fromOffset(8, 31),
+    Size = UDim2.new(1, -16, 1, -40),
     BackgroundTransparency = 1,
     BorderSizePixel = 0,
     ScrollBarThickness = 3,
-    ScrollBarImageColor3 = C.blue,
+    ScrollBarImageColor3 = C.red,
     CanvasSize = UDim2.new(0,0,0,0),
     AutomaticCanvasSize = Enum.AutomaticSize.Y
 }, side)
@@ -2451,21 +2510,14 @@ make("UIListLayout", {
 
 local content = make("Frame", {
     Name = "Content",
-    Position = UDim2.new(0, 188, 0, 58),
-    Size = UDim2.new(1, -188, 1, -58),
+    Position = UDim2.new(0, 164, 0, 50),
+    Size = UDim2.new(1, -164, 1, -50),
     BackgroundColor3 = C.canvas,
     BorderSizePixel = 0
 }, root)
 
 local tabs = {}
 local activeTab = nil
-local iconMap = {
-    ["Info And Status"] = "◈", ["Farming"] = "⚔", ["Setting"] = "⚙",
-    ["Fishing"] = "≈", ["Quest And Item"] = "✦", ["Sea Event"] = "≋",
-    ["Mirage And Race"] = "◇", ["Volcano Event"] = "△", ["Stats And Esp"] = "◎",
-    ["Fruit And Raid"] = "✧", ["Local Player"] = "◉", ["Teleport"] = "➜",
-    ["Shopping"] = "▣", ["Miscellaneous"] = "⋯", ["Updates"] = "⚡"
-}
 
 local function animate(object, properties, duration)
     local tween = _TweenService:Create(object, TweenInfo.new(duration or 0.16, Enum.EasingStyle.Quart, Enum.EasingDirection.Out), properties)
@@ -2479,12 +2531,12 @@ local function activateTab(tab)
     for _, item in ipairs(tabs) do
         local selected = item == tab
         item.Page.Visible = selected
-        item.Button.BackgroundColor3 = selected and C.blueSoft or Color3.fromRGB(249,252,255)
-        item.Button.TextColor3 = selected and C.blue or C.muted
+        item.Button.BackgroundColor3 = selected and C.redSoft or Color3.fromRGB(22,22,26)
+        item.Button.TextColor3 = selected and C.white or C.muted
         item.Marker.Visible = selected
     end
     tab.PageTitle.Text = tab.Name
-    tab.PageSubtitle.Text = "ZRXD Lightning workspace"
+    tab.PageSubtitle.Text = "ZRXD / LIGHTNING"
     tab.Page.Position = UDim2.fromOffset(10, 10)
     tab.Page.Visible = true
     animate(tab.Page, {Position = UDim2.fromOffset(0, 10)}, 0.18)
@@ -2497,30 +2549,26 @@ function window:AddTab(name)
 
     local button = make("TextButton", {
         Name = "Tab_" .. tostring(name):gsub("%W",""),
-        Text = "",
-        Size = UDim2.new(1, 0, 0, 39),
-        BackgroundColor3 = Color3.fromRGB(249,252,255),
+        Text = "   " .. tostring(name),
+        TextSize = 10,
+        Font = Enum.Font.GothamSemibold,
+        TextColor3 = C.muted,
+        TextXAlignment = Enum.TextXAlignment.Left,
+        TextTruncate = Enum.TextTruncate.AtEnd,
+        Size = UDim2.new(1, 0, 0, 33),
+        BackgroundColor3 = Color3.fromRGB(22,22,26),
         BorderSizePixel = 0,
         AutoButtonColor = false
     }, navScroll)
-    round(button, 9)
-
+    round(button, 7)
     local marker = make("Frame", {
-        Size = UDim2.new(0, 3, 1, -12),
-        Position = UDim2.fromOffset(0, 6),
-        BackgroundColor3 = C.blue,
+        Size = UDim2.new(0, 3, 1, -10),
+        Position = UDim2.fromOffset(0, 5),
+        BackgroundColor3 = C.red,
         BorderSizePixel = 0,
         Visible = false
     }, button)
     round(marker, 3)
-
-    local icon = label(button, iconMap[name] or "•", 16, C.muted, true, Enum.TextXAlignment.Center)
-    icon.Position = UDim2.fromOffset(8, 0)
-    icon.Size = UDim2.fromOffset(28, 39)
-
-    local title = label(button, name, 12, C.muted, true)
-    title.Position = UDim2.fromOffset(43, 0)
-    title.Size = UDim2.new(1, -49, 1, 0)
 
     local page = make("ScrollingFrame", {
         Name = "Page_" .. tostring(name):gsub("%W",""),
@@ -2529,7 +2577,7 @@ function window:AddTab(name)
         BackgroundTransparency = 1,
         BorderSizePixel = 0,
         ScrollBarThickness = 4,
-        ScrollBarImageColor3 = C.blue2,
+        ScrollBarImageColor3 = C.red2,
         CanvasSize = UDim2.new(0,0,0,0),
         AutomaticCanvasSize = Enum.AutomaticSize.Y,
         Visible = false
@@ -2537,15 +2585,15 @@ function window:AddTab(name)
 
     local pageTitle = label(page, name, 22, C.text, true)
     pageTitle.Position = UDim2.fromOffset(12, 2)
-    pageTitle.Size = UDim2.new(1, -24, 0, 30)
+    pageTitle.Size = UDim2.new(1, -24, 0, 26)
 
-    local pageSubtitle = label(page, "ZRXD Lightning workspace", 11, C.muted, false)
-    pageSubtitle.Position = UDim2.fromOffset(13, 31)
-    pageSubtitle.Size = UDim2.new(1, -24, 0, 18)
+    local pageSubtitle = label(page, "ZRXD / LIGHTNING", 9, C.muted, false)
+    pageSubtitle.Position = UDim2.fromOffset(13, 28)
+    pageSubtitle.Size = UDim2.new(1, -24, 0, 15)
 
     local cards = make("Frame", {
         Name = "Sections",
-        Position = UDim2.fromOffset(0, 57),
+        Position = UDim2.fromOffset(0, 48),
         Size = UDim2.new(1, 0, 0, 0),
         BackgroundTransparency = 1,
         AutomaticSize = Enum.AutomaticSize.Y
@@ -2652,7 +2700,7 @@ function window:AddTab(name)
 
             local function render()
                 if value then
-                    switch.BackgroundColor3 = C.blue
+                    switch.BackgroundColor3 = C.red
                     stateText.Text = "ON"
                     stateText.TextColor3 = C.white
                     stateText.TextXAlignment = Enum.TextXAlignment.Left
@@ -2677,6 +2725,10 @@ function window:AddTab(name)
             end
             switch.MouseButton1Click:Connect(function() setValue(not value, true) end)
             render()
+            if type(options.Callback) == "function" then
+                local ok, err = pcall(options.Callback, value)
+                if not ok then warn("[ZRXD UI] Toggle default " .. tostring(id) .. ": " .. tostring(err)) end
+            end
             local control = {}
             function control:SetValue(newValue) setValue(newValue, true) end
             function control:GetValue() return value end
@@ -2708,16 +2760,16 @@ function window:AddTab(name)
             local selectButton = make("TextButton", {
                 Text = "",
                 AutoButtonColor = false,
-                BackgroundColor3 = C.blueSoft,
+                BackgroundColor3 = C.redSoft,
                 BorderSizePixel = 0,
                 Position = UDim2.new(0.43, 0, 0, 4),
                 Size = UDim2.new(0.57, -2, 0, 29)
             }, rootDrop)
             round(selectButton, 8)
-            local selectedText = label(selectButton, "", 10, C.blue, true)
+            local selectedText = label(selectButton, "", 10, C.red, true)
             selectedText.Position = UDim2.fromOffset(9,0)
             selectedText.Size = UDim2.new(1,-28,1,0)
-            local arrow = label(selectButton, "⌄", 14, C.blue, true, Enum.TextXAlignment.Center)
+            local arrow = label(selectButton, "⌄", 14, C.red, true, Enum.TextXAlignment.Center)
             arrow.Position = UDim2.new(1,-24,0,0)
             arrow.Size = UDim2.fromOffset(20,29)
 
@@ -2726,10 +2778,10 @@ function window:AddTab(name)
                 Name = "Options",
                 Position = UDim2.new(0.43,0,0,38),
                 Size = UDim2.new(0.57,-2,0,listHeight),
-                BackgroundColor3 = Color3.fromRGB(250,253,255),
+                BackgroundColor3 = Color3.fromRGB(32,32,37),
                 BorderSizePixel = 0,
                 ScrollBarThickness = 3,
-                ScrollBarImageColor3 = C.blue,
+                ScrollBarImageColor3 = C.red,
                 CanvasSize = UDim2.new(0,0,0,0),
                 AutomaticCanvasSize = Enum.AutomaticSize.Y,
                 Visible = false,
@@ -2792,7 +2844,7 @@ function window:AddTab(name)
                     notifyChange()
                 end)
                 optionButton.MouseEnter:Connect(function()
-                    optionButton.BackgroundColor3 = C.blueSoft
+                    optionButton.BackgroundColor3 = C.redSoft
                 end)
                 optionButton.MouseLeave:Connect(function()
                     optionButton.BackgroundColor3 = C.white
@@ -2805,6 +2857,7 @@ function window:AddTab(name)
                 arrow.Text = list.Visible and "⌃" or "⌄"
             end)
             display()
+            notifyChange() -- initialize Bmonkie's state from each control Default
 
             local control = {}
             function control:SetValue(newValue)
@@ -2826,7 +2879,7 @@ function window:AddTab(name)
             local titleObject = label(row, options.Text or "Value", 11, C.text, true)
             titleObject.Position = UDim2.fromOffset(2,0)
             titleObject.Size = UDim2.new(1,-65,0,21)
-            local valueObject = label(row, tostring(value), 10, C.blue, true, Enum.TextXAlignment.Right)
+            local valueObject = label(row, tostring(value), 10, C.red, true, Enum.TextXAlignment.Right)
             valueObject.Position = UDim2.new(1,-58,0,0)
             valueObject.Size = UDim2.fromOffset(54,21)
 
@@ -2840,7 +2893,7 @@ function window:AddTab(name)
             }, row)
             round(track, 5)
             local fill = make("Frame", {
-                BackgroundColor3 = C.blue,
+                BackgroundColor3 = C.red,
                 BorderSizePixel = 0,
                 Size = UDim2.new((value-minValue)/math.max(maxValue-minValue,1),0,1,0)
             }, track)
@@ -2877,6 +2930,10 @@ function window:AddTab(name)
                 if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then dragging = false end
             end)
 
+            if type(options.Callback) == "function" then
+                local ok, err = pcall(options.Callback, value)
+                if not ok then warn("[ZRXD UI] Slider default: " .. tostring(err)) end
+            end
             local control = {}
             function control:SetValue(newValue)
                 value = math.clamp(tonumber(newValue) or minValue, minValue, maxValue)
@@ -2894,15 +2951,15 @@ function window:AddTab(name)
                 Font = Enum.Font.GothamSemibold,
                 TextSize = 11,
                 TextColor3 = C.white,
-                BackgroundColor3 = C.blue,
+                BackgroundColor3 = C.red,
                 BorderSizePixel = 0,
                 AutoButtonColor = false,
                 Size = UDim2.new(1,0,1,0)
             }, row)
             round(button, 9)
-            grad(button, C.blue2, C.blue, 0)
-            button.MouseEnter:Connect(function() animate(button,{BackgroundColor3=Color3.fromRGB(37,119,237)},0.12) end)
-            button.MouseLeave:Connect(function() animate(button,{BackgroundColor3=C.blue},0.12) end)
+            grad(button, C.red2, C.red, 0)
+            button.MouseEnter:Connect(function() animate(button,{BackgroundColor3=Color3.fromRGB(185,35,49)},0.12) end)
+            button.MouseLeave:Connect(function() animate(button,{BackgroundColor3=C.red},0.12) end)
             button.MouseButton1Click:Connect(function()
                 if type(options.Func) == "function" then
                     local ok, err = pcall(options.Func)
@@ -2946,10 +3003,10 @@ function window:AddTab(name)
 
     button.MouseButton1Click:Connect(function() activateTab(tab) end)
     button.MouseEnter:Connect(function()
-        if activeTab ~= tab then animate(button,{BackgroundColor3=C.blueSoft},0.1) end
+        if activeTab ~= tab then animate(button,{BackgroundColor3=Color3.fromRGB(44,28,32)},0.1) end
     end)
     button.MouseLeave:Connect(function()
-        if activeTab ~= tab then animate(button,{BackgroundColor3=Color3.fromRGB(249,252,255)},0.1) end
+        if activeTab ~= tab then animate(button,{BackgroundColor3=Color3.fromRGB(22,22,26)},0.1) end
     end)
 
     table.insert(tabs, tab)
@@ -2957,25 +3014,26 @@ function window:AddTab(name)
     return tab
 end
 
-hideButton.MouseButton1Click:Connect(function() root.Visible = false end)
-closeButton.MouseButton1Click:Connect(function() root.Visible = false end)
+hideButton.MouseButton1Click:Connect(function() setUIVisible(false) end)
+closeButton.MouseButton1Click:Connect(function() setUIVisible(false) end)
+floatingButton.MouseButton1Click:Connect(function() setUIVisible(true) end)
 _UserInputService.InputBegan:Connect(function(input, processed)
     if processed then return end
-    if input.KeyCode == Enum.KeyCode.RightControl then
-        root.Visible = not root.Visible
-    end
+    if input.KeyCode == Enum.KeyCode.RightControl then setUIVisible(not root.Visible) end
 end)
 
 function lib:CreateWindow(options)
     options = options or {}
-    brand.Text = "ϟ  " .. tostring(options.Title or "ZRXD HUB")
-    sub.Text = "LIGHTNING EDITION  •  " .. string.upper(tostring(options.Subtitle or "BLOX FRUITS"))
+    brand.Text = tostring(options.Title or "ZRXD HUB")
+    sub.Text = "LIGHTNING EDITION  /  " .. string.upper(tostring(options.Subtitle or "BLOX FRUITS"))
     return window
 end
 
 function lib.ToggleUI()
     screen.Enabled = true
     root.Visible = true
+    root.Size = rootSize
+    floatingButton.Visible = false
 end
 
 function lib:Notify(options)
@@ -2989,8 +3047,8 @@ function lib:Notify(options)
         ZIndex = 200
     }, screen)
     round(toast, 12)
-    grad(toast, C.white, C.blueSoft, 0)
-    local accent = make("Frame", {Size=UDim2.new(0,4,1,-16),Position=UDim2.fromOffset(0,8),BackgroundColor3=C.blue,BorderSizePixel=0,ZIndex=201}, toast)
+    grad(toast, C.white, C.redSoft, 0)
+    local accent = make("Frame", {Size=UDim2.new(0,4,1,-16),Position=UDim2.fromOffset(0,8),BackgroundColor3=C.red,BorderSizePixel=0,ZIndex=201}, toast)
     round(accent, 3)
     local title = label(toast, options.Title or "ZRXD HUB", 12, C.text, true)
     title.Position = UDim2.fromOffset(14,8)
