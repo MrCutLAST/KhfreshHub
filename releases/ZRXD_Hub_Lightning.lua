@@ -23,21 +23,93 @@ local function geniter(f, s, c)
 	end
 end
 
-ply = game.Players
-plr = ply.LocalPlayer
-Root = plr.Character.HumanoidRootPart
+-- Startup guard: do not depend on the transient PlayerGui.Main.Loading object.
+-- Some game versions remove that object before the script is injected, which
+-- previously left execution waiting forever before the hub UI was created.
+local _antiPlayers = game:GetService("Players")
+local _antiStartupDeadline = os.clock() + 30
+ply = _antiPlayers
+plr = _antiPlayers.LocalPlayer
+while not plr and os.clock() < _antiStartupDeadline do
+	task.wait(0.1)
+	plr = _antiPlayers.LocalPlayer
+end
+if not plr then
+	warn("[Anti Hub] Startup stopped: LocalPlayer was not available.")
+	return
+end
+
+while not game:IsLoaded() and os.clock() < _antiStartupDeadline do
+	task.wait(0.1)
+end
+
+local function antiWaitForChild(parent, childName, timeout)
+	if not parent then return nil end
+	local deadline = os.clock() + (timeout or 15)
+	local child = parent:FindFirstChild(childName)
+	while not child and os.clock() < deadline do
+		task.wait(0.1)
+		child = parent:FindFirstChild(childName)
+	end
+	return child
+end
+
+local character = plr.Character
+local characterDeadline = os.clock() + 20
+while not character and os.clock() < characterDeadline do
+	task.wait(0.1)
+	character = plr.Character
+end
+if not character then
+	warn("[Anti Hub] Startup stopped: character did not load within 20 seconds.")
+	return
+end
+
+Root = antiWaitForChild(character, "HumanoidRootPart", 15)
+if not Root then
+	warn("[Anti Hub] Startup stopped: HumanoidRootPart was not found.")
+	return
+end
+
 replicated = game:GetService("ReplicatedStorage")
-Lv = game.Players.LocalPlayer.Data.Level.Value
+local playerData = antiWaitForChild(plr, "Data", 15)
+local levelObject = antiWaitForChild(playerData, "Level", 15)
+Lv = levelObject and levelObject.Value or 1
+if not levelObject then
+	warn("[Anti Hub] Player Data.Level is not ready; using level 1 until available.")
+end
+if levelObject then
+	levelObject:GetPropertyChangedSignal("Value"):Connect(function()
+		Lv = levelObject.Value
+	end)
+end
+
 TeleportService = game:GetService("TeleportService")
 TW = game:GetService("TweenService")
 Lighting = game:GetService("Lighting")
-Enemies = workspace.Enemies
+Enemies = antiWaitForChild(workspace, "Enemies", 20)
+if not Enemies then
+	warn("[Anti Hub] Startup stopped: Workspace.Enemies was not found.")
+	return
+end
 vim1 = game:GetService("VirtualInputManager")
 vim2 = game:GetService("VirtualUser")
 TeamSelf = plr.Team
 RunSer = game:GetService("RunService")
 Stats = game:GetService("Stats")
-Energy = plr.Character.Energy.Value
+local energyObject = antiWaitForChild(character, "Energy", 10)
+Energy = energyObject and energyObject.Value or 0
+
+-- Keep cached character references valid after death/respawn.
+plr.CharacterAdded:Connect(function(newCharacter)
+	task.spawn(function()
+		local newRoot = antiWaitForChild(newCharacter, "HumanoidRootPart", 15)
+		if newRoot then Root = newRoot end
+		local newEnergy = antiWaitForChild(newCharacter, "Energy", 10)
+		if newEnergy then Energy = newEnergy.Value end
+	end)
+end)
+
 BringConnections = {}
 BossList = {}
 MaterialList = {}
@@ -57,15 +129,6 @@ Brazier3 = false
 Sec = 0.1
 ClickState = 0
 Num_self = 25
-
-do
-	local Loading
-
-	repeat
-		Loading = plr.PlayerGui:WaitForChild("Main"):WaitForChild("Loading") and game:IsLoaded()
-		wait()
-	until Loading
-end
 
 World1 = game.PlaceId == 2753915549 or game.PlaceId == 85211729168715
 World2 = game.PlaceId == 4442272183 or game.PlaceId == 79091703265657
