@@ -123,7 +123,8 @@ if not Root then
 	return
 end
 
-_antiBootStatus("Loading world services")\nreplicated = game:GetService("ReplicatedStorage")
+_antiBootStatus("Loading world services")
+replicated = game:GetService("ReplicatedStorage")
 local playerData = antiWaitForChild(plr, "Data", 15)
 local levelObject = antiWaitForChild(playerData, "Level", 15)
 Lv = levelObject and levelObject.Value or 1
