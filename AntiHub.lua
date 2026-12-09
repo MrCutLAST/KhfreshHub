@@ -3514,7 +3514,6 @@ do
 						questTitle = ""
 						setLevelFarmStatus("Quest completed - requesting next")
 					end
-					end
 					local loweredTitle = string.lower(tostring(questTitle or ""))
 					local questMatchesTarget = farmQuestTextMatchesMob(questTitle, targetMob)
 
