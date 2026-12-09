@@ -3408,18 +3408,15 @@ do
 						return
 					end
 
-					-- Active quest: find the nearest live mob for this objective and engage it.
-					if not ensureFarmWeapon() then
-						return
-					end
-
+					-- Active quest: keep moving even when the chosen weapon is temporarily unavailable.
+					local hasFarmWeapon = ensureFarmWeapon()
 					local target = findTargetEnemy(targetMob, rootPart)
 					if target then
 						local targetRoot = target:FindFirstChild("HumanoidRootPart")
 						local targetHumanoid = target:FindFirstChildOfClass("Humanoid")
 						if targetRoot and targetHumanoid and targetHumanoid.Health > 0 then
 							local distance = (targetRoot.Position - rootPart.Position).Magnitude
-							if distance > 58 then
+							if distance > 50 then
 								local equippedTool = character:FindFirstChildOfClass("Tool")
 								local height = equippedTool and tostring(equippedTool.ToolTip) == "Blox Fruit" and 30 or 10
 								local approach = targetRoot.CFrame
@@ -3431,6 +3428,9 @@ do
 						end
 
 						clearFarmMove()
+						if not hasFarmWeapon then
+							return
+						end
 						BringEnemy(target)
 						EquipWeapon(_G.SelectWeapon)
 						if type(AttackNoCoolDown) == "function" then
