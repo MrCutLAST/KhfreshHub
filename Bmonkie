@@ -2280,48 +2280,6 @@ end
 local lib = loadstring(game:HttpGet("https://raw.githubusercontent.com/MrCutLAST/KhfreshHub/khfresh-ui-2026-12-09/KhfreshHubUI.luau"))()
 
 
--- ===== KHFRESH HUB VISUAL THEME (Anti Hub UI style) =====
-local KhfreshHubTheme = {
-    ["Border Color"] = Color3.fromRGB(255, 55, 72),
-    ["Click Effect Color"] = Color3.fromRGB(255, 255, 255),
-    ["Setting Icon Color"] = Color3.fromRGB(245, 246, 248),
-    ["Logo Image"] = "",
-    ["Search Icon Color"] = Color3.fromRGB(240, 242, 245),
-    ["Search Icon Highlight Color"] = Color3.fromRGB(255, 65, 82),
-    ["GUI Text Color"] = Color3.fromRGB(248, 249, 251),
-    ["Text Color"] = Color3.fromRGB(248, 249, 251),
-    ["Placeholder Text Color"] = Color3.fromRGB(155, 161, 171),
-    ["Title Text Color"] = Color3.fromRGB(255, 67, 84),
-    ["Background Main Color"] = Color3.fromRGB(14, 15, 19),
-    ["Background 1 Color"] = Color3.fromRGB(22, 24, 30),
-    ["Background 1 Transparency"] = 0,
-    ["Background 2 Color"] = Color3.fromRGB(30, 33, 41),
-    ["Background 3 Color"] = Color3.fromRGB(39, 43, 52),
-    ["Background Image"] = "",
-    ["Page Selected Color"] = Color3.fromRGB(255, 61, 80),
-    ["Section Text Color"] = Color3.fromRGB(245, 246, 248),
-    ["Section Underline Color"] = Color3.fromRGB(255, 61, 80),
-    ["Toggle Border Color"] = Color3.fromRGB(255, 61, 80),
-    ["Toggle Checked Color"] = Color3.fromRGB(248, 249, 251),
-    ["Toggle Desc Color"] = Color3.fromRGB(178, 184, 194),
-    ["Button Color"] = Color3.fromRGB(178, 28, 48),
-    ["Label Color"] = Color3.fromRGB(32, 35, 43),
-    ["Dropdown Icon Color"] = Color3.fromRGB(242, 244, 247),
-    ["Dropdown Selected Color"] = Color3.fromRGB(255, 61, 80),
-    ["Dropdown Selected Check Color"] = Color3.fromRGB(255, 61, 80),
-    ["Textbox Highlight Color"] = Color3.fromRGB(255, 61, 80),
-    ["Box Highlight Color"] = Color3.fromRGB(255, 61, 80),
-    ["Slider Line Color"] = Color3.fromRGB(111, 29, 43),
-    ["Slider Highlight Color"] = Color3.fromRGB(255, 61, 80),
-    ["Tween Animation 1 Speed"] = 0.18,
-    ["Tween Animation 2 Speed"] = 0.28,
-    ["Tween Animation 3 Speed"] = 0.12,
-    ["Text Stroke Transparency"] = 0.75
-}
-for key, value in pairs(KhfreshHubTheme) do
-    getgenv().UIColor[key] = value
-end
-
 local v237 = lib:CreateWindow({
 	Title = "Khfresh Hub",
 	Subtitle = "Blox Fruit Script",
