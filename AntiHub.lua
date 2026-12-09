@@ -3110,7 +3110,7 @@ do
 		local lastStartQuestAt = 0
 		local lastQuestRequestKey = ""
 		local lastQuestRequestPendingKey = ""
-		local lastQuestRequestAcceptedKey = ""
+		local questRequestToken = 0
 		local lastAbandonAt = 0
 		local lastSubmarineTravelAt = 0
 		local lastFarmErrorAt = 0
@@ -3459,7 +3459,6 @@ do
 			if not _G.Level then
 				lastQuestRequestKey = ""
 				lastQuestRequestPendingKey = ""
-				lastQuestRequestAcceptedKey = ""
 				u286 = false
 				u287 = false
 				clearFarmMove()
@@ -3509,10 +3508,12 @@ do
 					local targetMob = tostring(questData[5] or questData[1])
 					local requestKey = tostring(questData[3]) .. ":" .. tostring(questData[2])
 					local questActive, questTitle = readQuestState()
-					-- Trust a successful StartQuest response for the current farm
-					-- cycle if this executor cannot read the game's quest HUD.
-					if lastQuestRequestAcceptedKey == requestKey then
-						questActive = true
+					local progressNow, progressMax = string.match(string.lower(tostring(questTitle or "")), "%(%s*(%d+)%s*/%s*(%d+)%s*%)")
+					if questActive and progressNow and progressMax and tonumber(progressNow) >= tonumber(progressMax) then
+						questActive = false
+						questTitle = ""
+						setLevelFarmStatus("Quest completed - requesting next")
+					end
 					end
 					local loweredTitle = string.lower(tostring(questTitle or ""))
 					local questMatchesTarget = farmQuestTextMatchesMob(questTitle, targetMob)
@@ -3525,7 +3526,6 @@ do
 							or string.find(loweredTitle, "eliminate", 1, true)) then
 						if os.clock() - lastAbandonAt >= 8 then
 							lastAbandonAt = os.clock()
-							lastQuestRequestAcceptedKey = ""
 							lastQuestRequestPendingKey = ""
 							pcall(function()
 								replicated.Remotes.CommF_:InvokeServer("AbandonQuest")
@@ -3567,26 +3567,29 @@ do
 					lastQuestRequestPendingKey = requestKey
 					lastStartQuestAt = os.clock()
 					setLevelFarmStatus("Requesting " .. tostring(questData[3]))
+					questRequestToken = questRequestToken + 1
+					local requestToken = questRequestToken
 					task.delay(7, function()
-						if lastQuestRequestPendingKey == requestKey then
-							-- The RemoteFunction can stall. Stop repeating StartQuest
-							-- and proceed to target acquisition for this farm cycle.
+						if questRequestToken == requestToken and lastQuestRequestPendingKey == requestKey then
+							-- Timeout is not proof that the server accepted the quest.
 							lastQuestRequestPendingKey = ""
-							lastQuestRequestAcceptedKey = requestKey
-							setLevelFarmStatus("Quest active - locating " .. targetMob)
+							setLevelFarmStatus("Quest request timed out - retrying")
 						end
 					end)
-					 task.spawn(function()
+					task.spawn(function()
 						local ok = pcall(function()
 							comm:InvokeServer("StartQuest", questData[3], questData[2])
 						end)
-						if lastQuestRequestPendingKey == requestKey then
+						if questRequestToken == requestToken and lastQuestRequestPendingKey == requestKey then
 							lastQuestRequestPendingKey = ""
 							if ok then
-								lastQuestRequestAcceptedKey = requestKey
-								setLevelFarmStatus("Quest accepted - locating " .. targetMob)
+								local activeNow, titleNow = readQuestState()
+								if activeNow and (titleNow == "" or farmQuestTextMatchesMob(titleNow, targetMob)) then
+									setLevelFarmStatus("Quest detected - locating " .. targetMob)
+								else
+									setLevelFarmStatus("Quest response received - verifying tracker")
+								end
 							else
-								lastQuestRequestAcceptedKey = ""
 								setLevelFarmStatus("Quest request failed - retrying")
 							end
 						end
