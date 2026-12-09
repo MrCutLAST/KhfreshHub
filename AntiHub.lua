@@ -3108,6 +3108,7 @@ do
 
 	task.spawn(function()
 		local lastStartQuestAt = 0
+		local lastQuestRequestKey = ""
 		local lastAbandonAt = 0
 		local lastSubmarineTravelAt = 0
 		local lastFarmErrorAt = 0
@@ -3155,40 +3156,79 @@ do
 
 		local function readQuestState()
 			local playerGui = plr:FindFirstChild("PlayerGui")
-			local main = playerGui and playerGui:FindFirstChild("Main")
-			local mainQuest = main and main:FindFirstChild("Quest")
-
-			local function readMainTitle()
-				local container = mainQuest and mainQuest:FindFirstChild("Container")
-				local questTitle = container and container:FindFirstChild("QuestTitle")
-				local title = questTitle and questTitle:FindFirstChild("Title")
-				return title and tostring(title.Text or "") or ""
+			if not playerGui then
+				return false, ""
 			end
 
-			if mainQuest and mainQuest.Visible then
-				return true, readMainTitle()
-			end
-
-			local tracked = playerGui and playerGui:FindFirstChild("TrackedQuestFrame")
-			if tracked and tracked.Enabled then
-				local frame = tracked:FindFirstChild("Frame")
-				local header = frame and frame:FindFirstChild("header")
-				local label = header and header:FindFirstChild("textLabel")
-				local title = label and tostring(label.Text or "") or ""
-
-				if title == "" and label then
-					local nested = label:FindFirstChild("textLabel")
-					title = nested and tostring(nested.Text or "") or ""
+			local function isActuallyVisible(guiObject)
+				local node = guiObject
+				while node and node ~= playerGui do
+					if node:IsA("GuiObject") and not node.Visible then
+						return false
+					end
+					if node:IsA("ScreenGui") and not node.Enabled then
+						return false
+					end
+					node = node.Parent
 				end
+				return node == playerGui
+			end
 
-				if title ~= "" or (frame and frame.Visible) then
+			local function findQuestTitle(root)
+				if not root then
+					return ""
+				end
+				for _, node in ipairs(root:GetDescendants()) do
+					if node:IsA("TextLabel") and isActuallyVisible(node) then
+						local title = tostring(node.Text or "")
+						local lowered = string.lower(title)
+						local hasObjective = string.find(lowered, "defeat", 1, true)
+							or string.find(lowered, "kill", 1, true)
+							or string.find(lowered, "eliminate", 1, true)
+						local hasProgress = string.match(lowered, "%(%s*%d+%s*/%s*%d+%s*%)") ~= nil
+						if title ~= "" and hasObjective and hasProgress then
+							return title
+						end
+					end
+				end
+				return ""
+			end
+
+			local main = playerGui:FindFirstChild("Main")
+			local mainQuest = main and main:FindFirstChild("Quest")
+			if mainQuest and mainQuest.Visible then
+				local title = findQuestTitle(mainQuest)
+				if title == "" then
+					local container = mainQuest:FindFirstChild("Container")
+					local questTitle = container and container:FindFirstChild("QuestTitle")
+					local label = questTitle and questTitle:FindFirstChild("Title")
+					title = label and tostring(label.Text or "") or ""
+				end
+				return true, title
+			end
+
+			local tracked = playerGui:FindFirstChild("TrackedQuestFrame")
+			if tracked and tracked.Enabled then
+				local title = findQuestTitle(tracked)
+				if title ~= "" then
 					return true, title
 				end
+				local frame = tracked:FindFirstChild("Frame")
+				if frame and frame.Visible then
+					return true, ""
+				end
+			end
+
+			-- Some Blox Fruits builds render the active quest panel outside the
+			-- standard Main.Quest / TrackedQuestFrame paths. Detect its visible
+			-- objective text rather than requesting the same quest again.
+			local title = findQuestTitle(playerGui)
+			if title ~= "" then
+				return true, title
 			end
 
 			return false, ""
 		end
-
 		local function normalizeFarmMobName(value)
 			local name = string.lower(tostring(value or ""))
 			name = string.gsub(name, "%s*%[%s*lv%.?%s*%d+%s*%]", "")
@@ -3196,6 +3236,30 @@ do
 			return string.gsub(name, "^%s*(.-)%s*$", "%1")
 		end
 
+
+		local function normalizeQuestMobText(value)
+			local text = string.lower(tostring(value or ""))
+			text = string.gsub(text, "%s*%[%s*lv%.?%s*%d+%s*%]", "")
+			text = string.gsub(text, "[%[%]%(%)%.,:;!%-%?]", " ")
+			local words = {}
+			for word in string.gmatch(text, "%S+") do
+				if #word > 4 and string.sub(word, -3) == "ies" then
+					word = string.sub(word, 1, -4) .. "y"
+				elseif #word > 3 and string.sub(word, -1) == "s"
+					and string.sub(word, -2) ~= "ss" then
+					word = string.sub(word, 1, -2)
+				end
+				table.insert(words, word)
+			end
+			return table.concat(words, " ")
+		end
+
+		local function farmQuestTextMatchesMob(questTitle, targetMob)
+			local title = normalizeQuestMobText(questTitle)
+			local mob = normalizeQuestMobText(targetMob)
+			return title ~= "" and mob ~= ""
+				and string.find(title, mob, 1, true) ~= nil
+		end
 		local function findTargetEnemy(targetName, rootPart)
 			local wanted = normalizeFarmMobName(targetName)
 			local best, bestDistance = nil, math.huge
@@ -3440,15 +3504,19 @@ do
 					local targetMob = tostring(questData[5] or questData[1])
 					local questActive, questTitle = readQuestState()
 					local loweredTitle = string.lower(tostring(questTitle or ""))
-					local loweredMob = string.lower(targetMob)
+					local questMatchesTarget = farmQuestTextMatchesMob(questTitle, targetMob)
 
-					-- Follow Xenon's state split: start only when there is no active quest.
-					if questActive and loweredTitle ~= ""
-						and not string.find(loweredTitle, loweredMob, 1, true)
-						and (string.find(loweredTitle, "defeat", 1, true) or string.find(loweredTitle, "kill", 1, true)) then
-						if os.clock() - lastAbandonAt >= 2 then
+					-- Only abandon when the visible objective clearly belongs to a
+					-- different mob. Singular/plural mob names are normalized above.
+					if questActive and loweredTitle ~= "" and not questMatchesTarget
+						and (string.find(loweredTitle, "defeat", 1, true)
+							or string.find(loweredTitle, "kill", 1, true)
+							or string.find(loweredTitle, "eliminate", 1, true)) then
+						if os.clock() - lastAbandonAt >= 8 then
 							lastAbandonAt = os.clock()
-							replicated.Remotes.CommF_:InvokeServer("AbandonQuest")
+							pcall(function()
+								replicated.Remotes.CommF_:InvokeServer("AbandonQuest")
+							end)
 						end
 						return
 					end
@@ -3465,18 +3533,26 @@ do
 							end
 						end
 
-						if os.clock() - lastStartQuestAt >= 2 then
-							lastStartQuestAt = os.clock()
-							setLevelFarmStatus("Requesting " .. tostring(questData[3]))
-							local comm = replicated:FindFirstChild("Remotes")
-								and replicated.Remotes:FindFirstChild("CommF_")
-							if comm then
-								comm:InvokeServer("StartQuest", questData[3], questData[2])
-								task.wait(0.25)
+						local requestKey = tostring(questData[3]) .. ":" .. tostring(questData[2])
+					local requestAge = os.clock() - lastStartQuestAt
+					if requestKey == lastQuestRequestKey and requestAge < 8 then
+						setLevelFarmStatus("Waiting for quest tracker")
+						return
+					end
+
+						lastQuestRequestKey = requestKey
+						lastStartQuestAt = os.clock()
+						setLevelFarmStatus("Requesting " .. tostring(questData[3]))
+						local comm = replicated:FindFirstChild("Remotes")
+							and replicated.Remotes:FindFirstChild("CommF_")
+						if comm then
+							-- Run the remote asynchronously so a slow response cannot
+							-- freeze the farm loop on the stale "Requesting" status.
+							task.spawn(function()
 								pcall(function()
-									comm:InvokeServer("SetSpawnPoint")
+									comm:InvokeServer("StartQuest", questData[3], questData[2])
 								end)
-							end
+							end)
 						end
 						return
 					end
