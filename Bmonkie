@@ -31598,8 +31598,8 @@ do
 end
 
 lib:Notify({
-	Title = "Banana Hub",
-	Description = "Banana Hub comeback",
-	Icon = "rbxassetid://5009915795",
+	Title = "Khfresh Hub",
+	Description = "Khfresh Hub is ready",
+	Icon = "",
 	Duration = 5
 })
