@@ -2330,6 +2330,7 @@ local v237 = lib:CreateWindow({
 	Image = ""
 })
 local t15 = {
+	Home = v237:AddTab("Home"),
 	Info = v237:AddTab("Info And Status"),
 	Main = v237:AddTab("Farming"),
 	Settings = v237:AddTab("Setting"),
@@ -2347,6 +2348,70 @@ local t15 = {
 }
 
 lib.ToggleUI()
+
+-- ===== HOME / DISCORD =====
+do
+	local HomeWelcome = t15.Home:AddLeftGroupbox("Welcome")
+	HomeWelcome:AddLabel("Welcome to Anti Hub for Blox Fruits.")
+	HomeWelcome:AddLabel("News, help and community support are shared in our Discord.")
+	HomeWelcome:AddLabel("Discord invite: discord.gg/a2yaPAZnMd")
+
+	local DiscordInvite = "https://discord.gg/a2yaPAZnMd"
+	local function copyDiscordInvite()
+		local copied = false
+		pcall(function()
+			if type(setclipboard) == "function" then
+				setclipboard(DiscordInvite)
+				copied = true
+			elseif type(toclipboard) == "function" then
+				toclipboard(DiscordInvite)
+				copied = true
+			end
+		end)
+		return copied
+	end
+
+	HomeWelcome:AddButton({
+		Text = "Copy Discord Invite",
+		Func = function()
+			if copyDiscordInvite() then
+				lib:Notify({
+					Title = "Discord",
+					Description = "Invite copied: discord.gg/a2yaPAZnMd",
+					Duration = 3
+				})
+			else
+				lib:Notify({
+					Title = "Discord",
+					Description = "Copy this invite manually: discord.gg/a2yaPAZnMd",
+					Duration = 4
+				})
+			end
+		end
+	})
+
+	HomeWelcome:AddButton({
+		Text = "Open Discord Invite",
+		Func = function()
+			local opened = pcall(function()
+				game:GetService("GuiService"):OpenBrowserWindow(DiscordInvite)
+			end)
+			if not opened and copyDiscordInvite() then
+				lib:Notify({
+					Title = "Discord",
+					Description = "Browser unavailable; invite copied instead.",
+					Duration = 3
+				})
+			elseif not opened then
+				lib:Notify({
+					Title = "Discord",
+					Description = "Open discord.gg/a2yaPAZnMd in your browser.",
+					Duration = 4
+				})
+			end
+		end
+	})
+end
 
 -- ===== ANTI HUB WINDOW / FLOATING CONTROL =====
 do
@@ -3153,42 +3218,113 @@ do
 			return bestCFrame
 		end
 
-		local function ensureFarmWeapon()
-			if _G.SelectWeapon and _G.SelectWeapon ~= "" then
+
+		local farmMoveTween = nil
+		local farmMoveKey = nil
+		local farmMoveStartedAt = 0
+
+		local function clearFarmMove()
+			if farmMoveTween and farmMoveTween.PlaybackState == Enum.PlaybackState.Playing then
+				pcall(function() farmMoveTween:Cancel() end)
+			end
+			farmMoveTween = nil
+			farmMoveKey = nil
+			farmMoveStartedAt = 0
+		end
+
+		local function moveFarmTo(destination, key, stopDistance)
+			if typeof(destination) ~= "CFrame" then
+				return false
+			end
+			local character = plr.Character
+			local rootPart = character and character:FindFirstChild("HumanoidRootPart")
+			if not rootPart then
+				return false
+			end
+
+			stopDistance = tonumber(stopDistance) or 12
+			if (rootPart.Position - destination.Position).Magnitude <= stopDistance then
+				clearFarmMove()
 				return true
 			end
 
+			local isPlaying = farmMoveTween
+				and farmMoveTween.PlaybackState == Enum.PlaybackState.Playing
+			local needsNewTween = farmMoveKey ~= key
+			if not needsNewTween and not isPlaying
+				and os.clock() - farmMoveStartedAt >= 0.8 then
+				needsNewTween = true
+			end
+
+			if needsNewTween then
+				if farmMoveTween and isPlaying then
+					pcall(function() farmMoveTween:Cancel() end)
+				end
+				farmMoveKey = key
+				farmMoveStartedAt = os.clock()
+				farmMoveTween = _tp(destination)
+			end
+
+			return false
+		end
+
+		local function ensureFarmWeapon()
 			local character = plr.Character
 			local backpack = plr:FindFirstChildOfClass("Backpack")
-			local categories = {_G.ChooseWP or "Melee", "Melee", "Sword", "Blox Fruit", "Gun"}
+			if not character or not backpack then
+				return false
+			end
 
+			local chosen = tostring(_G.SelectWeapon or "")
+			if chosen ~= "" then
+				local equipped = character:FindFirstChild(chosen)
+				if equipped and equipped:IsA("Tool") then
+					return true
+				end
+
+				local stored = backpack:FindFirstChild(chosen)
+				if stored and stored:IsA("Tool") then
+					EquipWeapon(stored.Name)
+					return character:FindFirstChild(stored.Name) == stored
+				end
+			end
+
+			local categories = {_G.ChooseWP or "Melee", "Melee", "Sword", "Blox Fruit", "Gun"}
 			for _, category in ipairs(categories) do
-				if character then
-					for _, tool in ipairs(character:GetChildren()) do
-						if tool:IsA("Tool") and tostring(tool.ToolTip) == category then
-							_G.SelectWeapon = tool.Name
-							return true
-						end
+				for _, tool in ipairs(character:GetChildren()) do
+					if tool:IsA("Tool") and tostring(tool.ToolTip) == category then
+						_G.SelectWeapon = tool.Name
+						return true
 					end
 				end
 
-				if backpack then
-					for _, tool in ipairs(backpack:GetChildren()) do
-						if tool:IsA("Tool") and tostring(tool.ToolTip) == category then
-							_G.SelectWeapon = tool.Name
-							return true
-						end
+				for _, tool in ipairs(backpack:GetChildren()) do
+					if tool:IsA("Tool") and tostring(tool.ToolTip) == category then
+						_G.SelectWeapon = tool.Name
+						EquipWeapon(tool.Name)
+						return character:FindFirstChild(tool.Name) == tool
 					end
 				end
 			end
 
-			return false
+			-- Fall back to any owned Tool so an unusual fighting-style tooltip cannot
+			-- leave Auto Farm silently idle.
+			for _, tool in ipairs(backpack:GetChildren()) do
+				if tool:IsA("Tool") then
+					_G.SelectWeapon = tool.Name
+					EquipWeapon(tool.Name)
+					return character:FindFirstChild(tool.Name) == tool
+				end
+			end
+
+			return character:FindFirstChildOfClass("Tool") ~= nil
 		end
 
 		while task.wait(math.max(0.1, tonumber(Sec) or 0.1)) do
 			if not _G.Level then
 				u286 = false
 				u287 = false
+				clearFarmMove()
 			else
 				local ok, err = pcall(function()
 					local character = plr.Character or plr.CharacterAdded:Wait()
@@ -3252,8 +3388,7 @@ do
 							questPoint = questPointFallbacks[tostring(questData[3])]
 						end
 						if typeof(questPoint) == "CFrame" then
-							if (rootPart.Position - questPoint.Position).Magnitude > 12 then
-								_tp(questPoint)
+							if not moveFarmTo(questPoint, "quest:" .. tostring(questData[3]), 12) then
 								return
 							end
 						end
@@ -3280,16 +3415,37 @@ do
 
 					local target = findTargetEnemy(targetMob, rootPart)
 					if target then
-						t9.Kill(target, true)
-						pcall(AttackNoCoolDown)
+						local targetRoot = target:FindFirstChild("HumanoidRootPart")
+						local targetHumanoid = target:FindFirstChildOfClass("Humanoid")
+						if targetRoot and targetHumanoid and targetHumanoid.Health > 0 then
+							local distance = (targetRoot.Position - rootPart.Position).Magnitude
+							if distance > 58 then
+								local equippedTool = character:FindFirstChildOfClass("Tool")
+								local height = equippedTool and tostring(equippedTool.ToolTip) == "Blox Fruit" and 30 or 10
+								local approach = targetRoot.CFrame
+									* CFrame.new(0, height, 0)
+									* CFrame.Angles(0, math.rad(180), 0)
+								moveFarmTo(approach, target, 45)
+								return
+							end
+						end
+
+						clearFarmMove()
+						BringEnemy(target)
+						EquipWeapon(_G.SelectWeapon)
+						if type(AttackNoCoolDown) == "function" then
+							pcall(AttackNoCoolDown)
+						end
 						return
 					end
 
-					-- If the target is not spawned yet, move to its spawn instead of the quest NPC.
+					-- If the target is not spawned yet, move once to its spawn. The
+					-- movement gate retries only after a previous tween has finished.
 					local spawnCFrame = findTargetSpawn(targetMob)
 					if spawnCFrame then
-						_tp(spawnCFrame * CFrame.new(0, 20, 0))
-						return
+						moveFarmTo(spawnCFrame * CFrame.new(0, 20, 0), "spawn:" .. targetMob, 12)
+					else
+						clearFarmMove()
 					end
 				end)
 
