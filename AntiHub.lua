@@ -227,13 +227,31 @@ local t8 = {
 }
 
 EquipWeapon = function(p1)
-	if not p1 then
-		return
+	if not p1 or tostring(p1) == "" then
+		return false
 	end
 
-	if plr.Backpack:FindFirstChild(p1) then
-		plr.Character.Humanoid:EquipTool(plr.Backpack:FindFirstChild(p1))
+	local character = plr.Character
+	local humanoid = character and character:FindFirstChildOfClass("Humanoid")
+	local backpack = plr:FindFirstChildOfClass("Backpack")
+	if not character or not humanoid then
+		return false
 	end
+
+	local tool = character:FindFirstChild(tostring(p1))
+	if tool and tool:IsA("Tool") then
+		return true
+	end
+
+	tool = backpack and backpack:FindFirstChild(tostring(p1))
+	if not tool or not tool:IsA("Tool") then
+		return false
+	end
+
+	local ok = pcall(function()
+		humanoid:EquipTool(tool)
+	end)
+	return ok and tool.Parent == character
 end
 weaponSc = function(p2)
 	for _, child in pairs(plr.Backpack:GetChildren()) do
@@ -2780,6 +2798,18 @@ do
 end
 
 GRP_Main_Farming = t15.Main:AddLeftGroupbox("Farming")
+local LevelFarmStatusLabel = GRP_Main_Farming:AddLabel("Auto Farm Status: Idle")
+local LevelFarmStatusText = "Idle"
+local function setLevelFarmStatus(status)
+	status = tostring(status or "Idle")
+	if status ~= LevelFarmStatusText then
+		LevelFarmStatusText = status
+		pcall(function()
+			LevelFarmStatusLabel:SetText("Auto Farm Status: " .. status)
+		end)
+	end
+end
+
 FarmLevel = GRP_Main_Farming:AddToggle("Auto_Farm_Level", {
 	Text = "Auto Farm Level",
 	Default = false,
@@ -3159,20 +3189,34 @@ do
 			return false, ""
 		end
 
+		local function normalizeFarmMobName(value)
+			local name = string.lower(tostring(value or ""))
+			name = string.gsub(name, "%s*%[%s*lv%.?%s*%d+%s*%]", "")
+			name = string.gsub(name, "%s+", " ")
+			return string.gsub(name, "^%s*(.-)%s*$", "%1")
+		end
+
 		local function findTargetEnemy(targetName, rootPart)
-			local wanted = string.lower(tostring(targetName or ""))
+			local wanted = normalizeFarmMobName(targetName)
 			local best, bestDistance = nil, math.huge
 
-			if wanted == "" then
+			if wanted == "" or not rootPart then
 				return nil
 			end
 
-			for _, enemy in ipairs(workspace.Enemies:GetChildren()) do
+			local enemiesFolder = workspace:FindFirstChild("Enemies")
+			if not enemiesFolder then
+				return nil
+			end
+
+			for _, enemy in ipairs(enemiesFolder:GetChildren()) do
 				local enemyHumanoid = enemy:FindFirstChildOfClass("Humanoid")
 				local enemyRoot = enemy:FindFirstChild("HumanoidRootPart")
+				local enemyName = normalizeFarmMobName(enemy.Name)
 
 				if enemyHumanoid and enemyRoot and enemyHumanoid.Health > 0
-					and string.find(string.lower(enemy.Name), wanted, 1, true) then
+					and (string.find(enemyName, wanted, 1, true)
+						or string.find(wanted, enemyName, 1, true)) then
 					local distance = (enemyRoot.Position - rootPart.Position).Magnitude
 					if distance < bestDistance then
 						best = enemy
@@ -3185,7 +3229,7 @@ do
 		end
 
 		local function findTargetSpawn(targetName)
-			local wanted = string.lower(tostring(targetName or ""))
+			local wanted = normalizeFarmMobName(targetName)
 			local origin = workspace:FindFirstChild("_WorldOrigin")
 			local spawnFolder = origin and origin:FindFirstChild("EnemySpawns")
 
@@ -3197,7 +3241,9 @@ do
 			local rootPart = plr.Character and plr.Character:FindFirstChild("HumanoidRootPart")
 
 			for _, spawnPoint in ipairs(spawnFolder:GetChildren()) do
-				if string.find(string.lower(spawnPoint.Name), wanted, 1, true) then
+				local spawnName = normalizeFarmMobName(spawnPoint.Name)
+				if string.find(spawnName, wanted, 1, true)
+					or string.find(wanted, spawnName, 1, true) then
 					local spawnCFrame
 					if spawnPoint:IsA("BasePart") then
 						spawnCFrame = spawnPoint.CFrame
@@ -3268,56 +3314,79 @@ do
 			return false
 		end
 
+		local lastFarmEquipAt = 0
+		local lastFarmEquipName = ""
+		local lastFarmEquipWarnAt = 0
+
 		local function ensureFarmWeapon()
 			local character = plr.Character
+			local humanoid = character and character:FindFirstChildOfClass("Humanoid")
 			local backpack = plr:FindFirstChildOfClass("Backpack")
-			if not character or not backpack then
+			if not character or not humanoid or not backpack then
+				setLevelFarmStatus("Waiting for character / Backpack")
 				return false
+			end
+
+			-- A tool already parented to the Character is equipped, regardless of its ToolTip.
+			local equippedNow = character:FindFirstChildOfClass("Tool")
+			if equippedNow then
+				_G.SelectWeapon = equippedNow.Name
+				return true
+			end
+
+			local candidates = {}
+			local seen = {}
+			local function addCandidate(tool)
+				if tool and tool:IsA("Tool") and not seen[tool] then
+					seen[tool] = true
+					table.insert(candidates, tool)
+				end
 			end
 
 			local chosen = tostring(_G.SelectWeapon or "")
 			if chosen ~= "" then
-				local equipped = character:FindFirstChild(chosen)
-				if equipped and equipped:IsA("Tool") then
-					return true
-				end
-
-				local stored = backpack:FindFirstChild(chosen)
-				if stored and stored:IsA("Tool") then
-					EquipWeapon(stored.Name)
-					return character:FindFirstChild(stored.Name) == stored
-				end
+				addCandidate(backpack:FindFirstChild(chosen))
 			end
 
 			local categories = {_G.ChooseWP or "Melee", "Melee", "Sword", "Blox Fruit", "Gun"}
 			for _, category in ipairs(categories) do
-				for _, tool in ipairs(character:GetChildren()) do
-					if tool:IsA("Tool") and tostring(tool.ToolTip) == category then
-						_G.SelectWeapon = tool.Name
-						return true
-					end
-				end
-
 				for _, tool in ipairs(backpack:GetChildren()) do
-					if tool:IsA("Tool") and tostring(tool.ToolTip) == category then
-						_G.SelectWeapon = tool.Name
-						EquipWeapon(tool.Name)
-						return character:FindFirstChild(tool.Name) == tool
+					if tostring(tool.ToolTip) == tostring(category) then
+						addCandidate(tool)
 					end
 				end
 			end
 
-			-- Fall back to any owned Tool so an unusual fighting-style tooltip cannot
-			-- leave Auto Farm silently idle.
+			-- Last resort: any owned Tool, including an unclassified default fighting style.
 			for _, tool in ipairs(backpack:GetChildren()) do
-				if tool:IsA("Tool") then
-					_G.SelectWeapon = tool.Name
-					EquipWeapon(tool.Name)
-					return character:FindFirstChild(tool.Name) == tool
+				addCandidate(tool)
+			end
+
+			for _, tool in ipairs(candidates) do
+				_G.SelectWeapon = tool.Name
+				if tool.Parent == character then
+					return true
+				end
+
+				if tool.Parent == backpack then
+					setLevelFarmStatus("Equipping " .. tool.Name)
+					if lastFarmEquipName ~= tool.Name or os.clock() - lastFarmEquipAt >= 0.4 then
+						lastFarmEquipName = tool.Name
+						lastFarmEquipAt = os.clock()
+						local ok, err = pcall(function()
+							humanoid:EquipTool(tool)
+						end)
+						if not ok and os.clock() - lastFarmEquipWarnAt >= 2 then
+							lastFarmEquipWarnAt = os.clock()
+								warn("[Anti Hub] Auto Farm equip failed: " .. tostring(err))
+						end
+					end
+					return tool.Parent == character
 				end
 			end
 
-			return character:FindFirstChildOfClass("Tool") ~= nil
+			setLevelFarmStatus("No Tool found in Character / Backpack")
+			return false
 		end
 
 		while task.wait(math.max(0.1, tonumber(Sec) or 0.1)) do
@@ -3325,6 +3394,7 @@ do
 				u286 = false
 				u287 = false
 				clearFarmMove()
+				setLevelFarmStatus("Idle")
 			else
 				local ok, err = pcall(function()
 					local character = plr.Character or plr.CharacterAdded:Wait()
@@ -3363,6 +3433,7 @@ do
 
 					local questData = QuestNeta()
 					if type(questData) ~= "table" or not questData[1] or not questData[2] or not questData[3] then
+						setLevelFarmStatus("Quest data unavailable")
 						return
 					end
 
@@ -3383,6 +3454,7 @@ do
 					end
 
 					if not questActive then
+						setLevelFarmStatus("Going to " .. tostring(questData[3]) .. " NPC")
 						local questPoint = questData[6]
 						if typeof(questPoint) ~= "CFrame" then
 							questPoint = questPointFallbacks[tostring(questData[3])]
@@ -3395,6 +3467,7 @@ do
 
 						if os.clock() - lastStartQuestAt >= 2 then
 							lastStartQuestAt = os.clock()
+							setLevelFarmStatus("Requesting " .. tostring(questData[3]))
 							local comm = replicated:FindFirstChild("Remotes")
 								and replicated.Remotes:FindFirstChild("CommF_")
 							if comm then
@@ -3408,10 +3481,11 @@ do
 						return
 					end
 
-					-- Active quest: keep moving even when the chosen weapon is temporarily unavailable.
+					-- Active quest: resolve the enemy first, then equip without blocking navigation.
 					local hasFarmWeapon = ensureFarmWeapon()
 					local target = findTargetEnemy(targetMob, rootPart)
 					if target then
+						setLevelFarmStatus(hasFarmWeapon and ("Target: " .. target.Name) or ("Equipping before attack: " .. tostring(_G.SelectWeapon or "Tool")))
 						local targetRoot = target:FindFirstChild("HumanoidRootPart")
 						local targetHumanoid = target:FindFirstChildOfClass("Humanoid")
 						if targetRoot and targetHumanoid and targetHumanoid.Health > 0 then
@@ -3443,9 +3517,11 @@ do
 					-- movement gate retries only after a previous tween has finished.
 					local spawnCFrame = findTargetSpawn(targetMob)
 					if spawnCFrame then
-						moveFarmTo(spawnCFrame * CFrame.new(0, 20, 0), "spawn:" .. targetMob, 12)
+						setLevelFarmStatus("Searching spawn: " .. targetMob)
+						moveFarmTo(spawnCFrame * CFrame.new(0, 20, 0), "spawn:" .. normalizeFarmMobName(targetMob), 12)
 					else
 						clearFarmMove()
+						setLevelFarmStatus(hasFarmWeapon and ("Waiting for " .. targetMob .. " to spawn") or "No target / no Tool")
 					end
 				end)
 
