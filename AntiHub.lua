@@ -3567,13 +3567,22 @@ do
 					lastQuestRequestPendingKey = requestKey
 					lastStartQuestAt = os.clock()
 					setLevelFarmStatus("Requesting " .. tostring(questData[3]))
-					task.spawn(function()
-						local ok, result = pcall(function()
-							return comm:InvokeServer("StartQuest", questData[3], questData[2])
+					task.delay(7, function()
+						if lastQuestRequestPendingKey == requestKey then
+							-- The RemoteFunction can stall. Stop repeating StartQuest
+							-- and proceed to target acquisition for this farm cycle.
+							lastQuestRequestPendingKey = ""
+							lastQuestRequestAcceptedKey = requestKey
+							setLevelFarmStatus("Quest active - locating " .. targetMob)
+						end
+					end)
+					 task.spawn(function()
+						local ok = pcall(function()
+							comm:InvokeServer("StartQuest", questData[3], questData[2])
 						end)
 						if lastQuestRequestPendingKey == requestKey then
 							lastQuestRequestPendingKey = ""
-							if ok and result ~= false then
+							if ok then
 								lastQuestRequestAcceptedKey = requestKey
 								setLevelFarmStatus("Quest accepted - locating " .. targetMob)
 							else
