@@ -3109,6 +3109,8 @@ do
 	task.spawn(function()
 		local lastStartQuestAt = 0
 		local lastQuestRequestKey = ""
+		local lastQuestRequestPendingKey = ""
+		local lastQuestRequestAcceptedKey = ""
 		local lastAbandonAt = 0
 		local lastSubmarineTravelAt = 0
 		local lastFarmErrorAt = 0
@@ -3179,7 +3181,7 @@ do
 					return ""
 				end
 				for _, node in ipairs(root:GetDescendants()) do
-					if node:IsA("TextLabel") and isActuallyVisible(node) then
+					if (node:IsA("TextLabel") or node:IsA("TextButton") or node:IsA("TextBox")) and isActuallyVisible(node) then
 						local title = tostring(node.Text or "")
 						local lowered = string.lower(title)
 						local hasObjective = string.find(lowered, "defeat", 1, true)
@@ -3455,6 +3457,9 @@ do
 
 		while task.wait(math.max(0.1, tonumber(Sec) or 0.1)) do
 			if not _G.Level then
+				lastQuestRequestKey = ""
+				lastQuestRequestPendingKey = ""
+				lastQuestRequestAcceptedKey = ""
 				u286 = false
 				u287 = false
 				clearFarmMove()
@@ -3502,7 +3507,13 @@ do
 					end
 
 					local targetMob = tostring(questData[5] or questData[1])
+					local requestKey = tostring(questData[3]) .. ":" .. tostring(questData[2])
 					local questActive, questTitle = readQuestState()
+					-- Trust a successful StartQuest response for the current farm
+					-- cycle if this executor cannot read the game's quest HUD.
+					if lastQuestRequestAcceptedKey == requestKey then
+						questActive = true
+					end
 					local loweredTitle = string.lower(tostring(questTitle or ""))
 					local questMatchesTarget = farmQuestTextMatchesMob(questTitle, targetMob)
 
@@ -3514,6 +3525,8 @@ do
 							or string.find(loweredTitle, "eliminate", 1, true)) then
 						if os.clock() - lastAbandonAt >= 8 then
 							lastAbandonAt = os.clock()
+							lastQuestRequestAcceptedKey = ""
+							lastQuestRequestPendingKey = ""
 							pcall(function()
 								replicated.Remotes.CommF_:InvokeServer("AbandonQuest")
 							end)
@@ -3533,29 +3546,44 @@ do
 							end
 						end
 
-						local requestKey = tostring(questData[3]) .. ":" .. tostring(questData[2])
-					local requestAge = os.clock() - lastStartQuestAt
+						local requestAge = os.clock() - lastStartQuestAt
+					if lastQuestRequestPendingKey == requestKey then
+						setLevelFarmStatus("Waiting for quest response")
+						return
+					end
 					if requestKey == lastQuestRequestKey and requestAge < 8 then
-						setLevelFarmStatus("Waiting for quest tracker")
+						setLevelFarmStatus("Waiting for quest response")
 						return
 					end
 
-						lastQuestRequestKey = requestKey
-						lastStartQuestAt = os.clock()
-						setLevelFarmStatus("Requesting " .. tostring(questData[3]))
-						local comm = replicated:FindFirstChild("Remotes")
-							and replicated.Remotes:FindFirstChild("CommF_")
-						if comm then
-							-- Run the remote asynchronously so a slow response cannot
-							-- freeze the farm loop on the stale "Requesting" status.
-							task.spawn(function()
-								pcall(function()
-									comm:InvokeServer("StartQuest", questData[3], questData[2])
-								end)
-							end)
-						end
+					local comm = replicated:FindFirstChild("Remotes")
+						and replicated.Remotes:FindFirstChild("CommF_")
+					if not comm then
+						setLevelFarmStatus("Quest remote unavailable")
 						return
 					end
+
+					lastQuestRequestKey = requestKey
+					lastQuestRequestPendingKey = requestKey
+					lastStartQuestAt = os.clock()
+					setLevelFarmStatus("Requesting " .. tostring(questData[3]))
+					task.spawn(function()
+						local ok, result = pcall(function()
+							return comm:InvokeServer("StartQuest", questData[3], questData[2])
+						end)
+						if lastQuestRequestPendingKey == requestKey then
+							lastQuestRequestPendingKey = ""
+							if ok and result ~= false then
+								lastQuestRequestAcceptedKey = requestKey
+								setLevelFarmStatus("Quest accepted - locating " .. targetMob)
+							else
+								lastQuestRequestAcceptedKey = ""
+								setLevelFarmStatus("Quest request failed - retrying")
+							end
+						end
+					end)
+					return
+				end
 
 					-- Active quest: resolve the enemy first, then equip without blocking navigation.
 					local hasFarmWeapon = ensureFarmWeapon()
