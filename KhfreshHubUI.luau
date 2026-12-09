@@ -1,4 +1,4 @@
--- Khfresh Hub UI | Anti Hub visual style
+-- Anti Hub UI fork | Banana UI with red/black theme fixes
 if getgenv().Nousigi then 
 	if game.CoreGui:FindFirstChild("Khfresh Hub GUI") then
 		for i, v in ipairs(game.CoreGui:GetChildren()) do
