@@ -2277,9 +2277,53 @@ do
 	end
 end
 
-local lib = loadstring(game:HttpGet("https://raw.githubusercontent.com/bloxfruitsnokey/Banana/refs/heads/main/Banana/ui.luau"))()
+local lib = loadstring(game:HttpGet("https://raw.githubusercontent.com/MrCutLAST/KhfreshHub/khfresh-ui-2026-12-09/KhfreshHubUI.luau"))()
+
+
+-- ===== KHFRESH HUB VISUAL THEME (Anti Hub UI style) =====
+local KhfreshHubTheme = {
+    ["Border Color"] = Color3.fromRGB(255, 55, 72),
+    ["Click Effect Color"] = Color3.fromRGB(255, 255, 255),
+    ["Setting Icon Color"] = Color3.fromRGB(245, 246, 248),
+    ["Logo Image"] = "",
+    ["Search Icon Color"] = Color3.fromRGB(240, 242, 245),
+    ["Search Icon Highlight Color"] = Color3.fromRGB(255, 65, 82),
+    ["GUI Text Color"] = Color3.fromRGB(248, 249, 251),
+    ["Text Color"] = Color3.fromRGB(248, 249, 251),
+    ["Placeholder Text Color"] = Color3.fromRGB(155, 161, 171),
+    ["Title Text Color"] = Color3.fromRGB(255, 67, 84),
+    ["Background Main Color"] = Color3.fromRGB(14, 15, 19),
+    ["Background 1 Color"] = Color3.fromRGB(22, 24, 30),
+    ["Background 1 Transparency"] = 0,
+    ["Background 2 Color"] = Color3.fromRGB(30, 33, 41),
+    ["Background 3 Color"] = Color3.fromRGB(39, 43, 52),
+    ["Background Image"] = "",
+    ["Page Selected Color"] = Color3.fromRGB(255, 61, 80),
+    ["Section Text Color"] = Color3.fromRGB(245, 246, 248),
+    ["Section Underline Color"] = Color3.fromRGB(255, 61, 80),
+    ["Toggle Border Color"] = Color3.fromRGB(255, 61, 80),
+    ["Toggle Checked Color"] = Color3.fromRGB(248, 249, 251),
+    ["Toggle Desc Color"] = Color3.fromRGB(178, 184, 194),
+    ["Button Color"] = Color3.fromRGB(178, 28, 48),
+    ["Label Color"] = Color3.fromRGB(32, 35, 43),
+    ["Dropdown Icon Color"] = Color3.fromRGB(242, 244, 247),
+    ["Dropdown Selected Color"] = Color3.fromRGB(255, 61, 80),
+    ["Dropdown Selected Check Color"] = Color3.fromRGB(255, 61, 80),
+    ["Textbox Highlight Color"] = Color3.fromRGB(255, 61, 80),
+    ["Box Highlight Color"] = Color3.fromRGB(255, 61, 80),
+    ["Slider Line Color"] = Color3.fromRGB(111, 29, 43),
+    ["Slider Highlight Color"] = Color3.fromRGB(255, 61, 80),
+    ["Tween Animation 1 Speed"] = 0.18,
+    ["Tween Animation 2 Speed"] = 0.28,
+    ["Tween Animation 3 Speed"] = 0.12,
+    ["Text Stroke Transparency"] = 0.75
+}
+for key, value in pairs(KhfreshHubTheme) do
+    getgenv().UIColor[key] = value
+end
+
 local v237 = lib:CreateWindow({
-	Title = "Banana Hub",
+	Title = "Khfresh Hub",
 	Subtitle = "Blox Fruit Script",
 	Image = "rbxassetid://5009915795"
 })
@@ -2301,6 +2345,91 @@ local t15 = {
 }
 
 lib.ToggleUI()
+
+-- ===== KHFRESH HUB WINDOW / FLOATING CONTROL =====
+do
+    local CoreGui = game:GetService("CoreGui")
+    local UserInputService = game:GetService("UserInputService")
+    local rootGui = CoreGui:FindFirstChild("Khfresh Hub GUI")
+    local main = rootGui and rootGui:FindFirstChild("Main")
+    local mainContainer = main and main:FindFirstChild("MainContainer")
+
+    if main then
+        main.Size = UDim2.new(0, 629, 0, 359)
+        main.Active = true
+    end
+
+    if mainContainer then
+        mainContainer.BackgroundColor3 = Color3.fromRGB(14, 15, 19)
+        mainContainer.BackgroundTransparency = 0
+        local topBar = mainContainer:FindFirstChild("TopMain")
+        if topBar then
+            topBar.Active = true
+            local title = topBar:FindFirstChild("TextLabelMain")
+            local logo = topBar:FindFirstChild("Ruafimg")
+            if title then
+                title.Position = UDim2.new(0, 16, 0, 0)
+                title.Size = UDim2.new(1, -30, 1, 0)
+                title.TextXAlignment = Enum.TextXAlignment.Left
+            end
+            if logo then logo.Visible = false end
+
+            local dragging, dragInput, dragStart, startPosition = false, nil, nil, nil
+            topBar.InputBegan:Connect(function(input)
+                if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+                    dragging = true
+                    dragStart = input.Position
+                    startPosition = main.Position
+                    input.Changed:Connect(function()
+                        if input.UserInputState == Enum.UserInputState.End then dragging = false end
+                    end)
+                end
+            end)
+            topBar.InputChanged:Connect(function(input)
+                if input.UserInputType == Enum.UserInputType.MouseMovement or input.UserInputType == Enum.UserInputType.Touch then
+                    dragInput = input
+                end
+            end)
+            UserInputService.InputChanged:Connect(function(input)
+                if dragging and input == dragInput and main and main.Parent then
+                    local delta = input.Position - dragStart
+                    main.Position = UDim2.new(startPosition.X.Scale, startPosition.X.Offset + delta.X,
+                        startPosition.Y.Scale, startPosition.Y.Offset + delta.Y)
+                end
+            end)
+        end
+    end
+
+    local hideGui = CoreGui:FindFirstChild("Khfresh Hub Btn")
+    local hideButton = hideGui and hideGui:FindFirstChildOfClass("TextButton")
+    if hideButton then
+        hideButton.Size = UDim2.new(0, 42, 0, 42)
+        hideButton.Text = ""
+        local badge = hideButton:FindFirstChild("dut dit")
+        if badge then
+            badge.Size = UDim2.new(0, 42, 0, 42)
+            badge.BackgroundColor3 = Color3.fromRGB(185, 28, 48)
+            badge.BackgroundTransparency = 0
+            badge.BorderSizePixel = 0
+            local corner = badge:FindFirstChildOfClass("UICorner")
+            if corner then corner.CornerRadius = UDim.new(1, 0) end
+            local letter = Instance.new("TextLabel")
+            letter.Name = "KhfreshHubLetter"
+            letter.Parent = badge
+            letter.BackgroundTransparency = 1
+            letter.Size = UDim2.fromScale(1, 1)
+            letter.Font = Enum.Font.GothamBold
+            letter.Text = "K"
+            letter.TextColor3 = Color3.fromRGB(255, 255, 255)
+            letter.TextSize = 18
+            letter.ZIndex = badge.ZIndex + 2
+        end
+        local logo = hideButton:FindFirstChildOfClass("ImageLabel")
+        if logo then logo.Visible = false end
+    end
+end
+
+
 
 do
 	local v239 = t15.Info:AddLeftGroupbox("Time Zone"):AddLabel("")
