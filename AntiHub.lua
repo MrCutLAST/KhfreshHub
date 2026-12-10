@@ -1574,7 +1574,7 @@ do
 			end
 		end
 	end
-	totopofgreattree = function()
+	totopofgreattree = function(levelFarmPermit)
 		if getdis(CFrame.new(28310.0234, 14895.1123, 109.456741)) > 1500 then
 			ReplicatedStorage.Remotes.CommF_:InvokeServer("requestEntrance", Vector3.new(28310.0234, 14895.1123, 109.456741))
 			wait(0.3)
@@ -1582,7 +1582,7 @@ do
 
 		local cFrame3 = CFrame.new(28607.5352, 14896.5449, 106.011726)
 
-		_tp(cFrame3)
+		_tp(cFrame3, levelFarmPermit)
 
 		repeat
 			wait()
@@ -1594,7 +1594,10 @@ do
 			ReplicatedStorage.Remotes.CommF_:InvokeServer("RaceV4Progress", "TeleportBack")
 		end
 	end
-	requestentrance = function(p52)
+	requestentrance = function(p52, levelFarmPermit)
+		if _G.Level and levelFarmPermit ~= true then
+			return
+		end
 		local Position = p52
 
 		if typeof(p52) == "CFrame" then
@@ -1664,7 +1667,7 @@ do
 					wait(1)
 				end
 			else
-				totopofgreattree()
+				totopofgreattree(levelFarmPermit)
 				wait(1)
 			end
 		end
@@ -1702,7 +1705,7 @@ do
 			end
 		end)
 		pcall(function()
-			requestentrance(p53)
+			requestentrance(p53, levelFarmPermit)
 		end)
 
 		if sea3 then
