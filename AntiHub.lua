@@ -1669,7 +1669,11 @@ do
 			end
 		end
 	end
-	_tp = function(p53)
+	_tp = function(p53, levelFarmPermit)
+		if _G.Level and levelFarmPermit ~= true then
+			return nil
+		end
+
 		local cFrame3
 
 		if typeof(p53) == "Vector3" then
@@ -1708,7 +1712,7 @@ do
 				if math.abs(cFrame.Position.Y - HumanoidRootPart2.CFrame.Y) > 1000 then
 					repeat
 						task.wait()
-						old_tp(cFrame2)
+						old_tp(cFrame2, levelFarmPermit)
 
 						if getdis(cFrame2) < 10 then
 							local Net = ReplicatedStorage.Modules.Net
@@ -1758,7 +1762,10 @@ do
 	end
 end
 
-old_tp = function(p54)
+old_tp = function(p54, levelFarmPermit)
+	if _G.Level and levelFarmPermit ~= true then
+		return
+	end
 	if plr.Character and plr.Character:FindFirstChild("HumanoidRootPart") then
 		plr.Character.HumanoidRootPart.CFrame = p54
 	end
@@ -1772,12 +1779,18 @@ TeleportToTarget = function(p55)
 
 	task.wait(0.1)
 end
-notween = function(p56)
+notween = function(p56, levelFarmPermit)
+	if _G.Level and levelFarmPermit ~= true then
+		return
+	end
 	plr.Character.HumanoidRootPart.CFrame = p56
 end
 
 do
-	BTP = function(p57)
+	BTP = function(p57, levelFarmPermit)
+		if _G.Level and levelFarmPermit ~= true then
+			return
+		end
 		local LocalPlayer = game.Players.LocalPlayer
 		local HumanoidRootPart = LocalPlayer.Character.HumanoidRootPart
 		local Humanoid = LocalPlayer.Character.Humanoid
@@ -3257,10 +3270,19 @@ do
 		end
 
 		local function farmQuestTextMatchesMob(questTitle, targetMob)
-			local title = normalizeQuestMobText(questTitle)
-			local mob = normalizeQuestMobText(targetMob)
-			return title ~= "" and mob ~= ""
-				and string.find(title, mob, 1, true) ~= nil
+			local rawTitle = string.lower(tostring(questTitle or ""))
+			local objective = string.match(rawTitle, "defeat%s+%d+%s+([^%(]+)")
+				or string.match(rawTitle, "kill%s+%d+%s+([^%(]+)")
+				or string.match(rawTitle, "eliminate%s+%d+%s+([^%(]+)")
+			if not objective then
+				return false
+			end
+
+			objective = string.gsub(objective, "%s*%(%s*%d+%s*/%s*%d+%s*%)", "")
+			local normalizedObjective = normalizeQuestMobText(objective)
+			local normalizedMob = normalizeQuestMobText(targetMob)
+			return normalizedObjective ~= "" and normalizedMob ~= ""
+				and normalizedObjective == normalizedMob
 		end
 		local function findTargetEnemy(targetName, rootPart)
 			local wanted = normalizeFarmMobName(targetName)
@@ -3281,8 +3303,7 @@ do
 				local enemyName = normalizeFarmMobName(enemy.Name)
 
 				if enemyHumanoid and enemyRoot and enemyHumanoid.Health > 0
-					and (string.find(enemyName, wanted, 1, true)
-						or string.find(wanted, enemyName, 1, true)) then
+					and enemyName == wanted then
 					local distance = (enemyRoot.Position - rootPart.Position).Magnitude
 					if distance < bestDistance then
 						best = enemy
@@ -3308,8 +3329,7 @@ do
 
 			for _, spawnPoint in ipairs(spawnFolder:GetChildren()) do
 				local spawnName = normalizeFarmMobName(spawnPoint.Name)
-				if string.find(spawnName, wanted, 1, true)
-					or string.find(wanted, spawnName, 1, true) then
+				if spawnName == wanted then
 					local spawnCFrame
 					if spawnPoint:IsA("BasePart") then
 						spawnCFrame = spawnPoint.CFrame
@@ -3374,7 +3394,7 @@ do
 				end
 				farmMoveKey = key
 				farmMoveStartedAt = os.clock()
-				farmMoveTween = _tp(destination)
+				farmMoveTween = _tp(destination, true)
 			end
 
 			return false
@@ -3483,7 +3503,7 @@ do
 						local submarinePosition = CFrame.new(-16269.7041, 25.2288494, 1373.65955)
 
 						if (currentPosition - submarinePosition.Position).Magnitude > 12 then
-							_tp(submarinePosition)
+							_tp(submarinePosition, true)
 						elseif os.clock() - lastSubmarineTravelAt >= 4 then
 							lastSubmarineTravelAt = os.clock()
 							local modules = replicated:FindFirstChild("Modules")
@@ -3535,9 +3555,9 @@ do
 
 					if not questActive then
 						setLevelFarmStatus("Going to " .. tostring(questData[3]) .. " NPC")
-						local questPoint = questData[6]
+						local questPoint = questPointFallbacks[tostring(questData[3])]
 						if typeof(questPoint) ~= "CFrame" then
-							questPoint = questPointFallbacks[tostring(questData[3])]
+							questPoint = questData[6]
 						end
 						if typeof(questPoint) == "CFrame" then
 							if not moveFarmTo(questPoint, "quest:" .. tostring(questData[3]), 12) then
@@ -3682,9 +3702,10 @@ spawn(function()
 						if (child:FindFirstChild("Humanoid") or child:FindFirstChild("HumanoidRootPart")) and child.Humanoid.Health > 0 then
 							while true do
 								wait()
+								if not _G.AutoFarmNear or _G.Level then break end
 								t9.Kill(child, _G.AutoFarmNear)
 
-								if _G.AutoFarmNear then
+								if _G.AutoFarmNear and not _G.Level then
 									if not child.Parent or child.Humanoid.Health <= 0 then
 										break
 									end
@@ -3948,7 +3969,7 @@ do
 
 					u374 = true
 					task.spawn(function()
-						while _G.AutoChestBP do
+						while _G.AutoChestBP and not _G.Level do
 							if not LocalPlayer.Character or not LocalPlayer.Character.Parent then
 								break
 							end
@@ -4256,9 +4277,10 @@ do
 							if child.Name == getgenv().SelectMob and child:FindFirstChild("Humanoid") and child:FindFirstChild("HumanoidRootPart") and child.Humanoid.Health > 0 then
 								while true do
 									game:GetService("RunService").Heartbeat:Wait()
+									if not _G.AutoKillMob or _G.Level then break end
 									t9.Kill(child, _G.AutoKillMob)
 
-									if _G.AutoKillMob then
+									if _G.AutoKillMob and not _G.Level then
 										if not child.Parent or child.Humanoid.Health <= 0 then
 											break
 										end
@@ -4600,7 +4622,7 @@ do
 	})
 	task.spawn(function()
 		while task.wait(0.2) do
-			if _G.AutoFarmIsland and _G.SelectIsland and v414 then
+			if _G.AutoFarmIsland and not _G.Level and _G.SelectIsland and v414 then
 				local v415 = v414[_G.SelectIsland]
 
 				if v415 then
@@ -4621,10 +4643,11 @@ do
 
 									while true do
 										task.wait()
+										if not _G.AutoFarmIsland or _G.Level then break end
 										_tp(child.HumanoidRootPart.CFrame * CFrame.new(0, 10, 0))
 										t9.Kill(child, true)
 
-										if not _G.AutoFarmIsland then
+										if not _G.AutoFarmIsland or _G.Level then
 											break
 										end
 
